@@ -31,6 +31,7 @@ export function CustomerShell() {
           {!isHome && <Link className="customer-shell-brand" to="/customer/home" aria-label="Apniko home">apniko<span>.</span></Link>}
           <div className="customer-shell-header__account">
             <span>Good to see you, <strong>{session?.name.split(/\s+/)[0] || 'there'}</strong></span>
+            <Link className="customer-shell-staff-link" to="/login">Staff sign in</Link>
             <NotificationCenter />
             <Button tone="quiet" onClick={signOut}>Sign out</Button>
           </div>
