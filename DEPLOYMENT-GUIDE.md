@@ -57,6 +57,28 @@ Set these runtime environment variables in Render (never in Git):
 
 The Docker entrypoint supports both mounted secret files (for Compose) and encrypted runtime environment variables (for Render). The container never receives the migration password. Keep Flyway disabled in the application runtime and do not add the migrator account to this service.
 
+### First administrator and staff accounts
+
+Public registration deliberately creates **CUSTOMER** accounts only. There is no public administrator or shopkeeper self-registration endpoint: allowing visitors to choose privileged roles would let an attacker create an administrator account.
+
+Provision the first administrator once, using the backend's `AdminBootstrapRunner`:
+
+1. Confirm `apniko_staging` has Flyway version 2 and the Render backend is healthy.
+2. In Render, open `apniko-api-staging` → **Environment**.
+3. Temporarily add `ADMIN_BOOTSTRAP_EMAIL` with the administrator's own email address.
+4. Temporarily add `ADMIN_BOOTSTRAP_PASSWORD` with a newly generated, unique password of at least 16 characters. Do not reuse the TiDB, GitHub, Cloudflare or Render account password.
+5. Save and let the backend restart. The startup runner creates an active `ADMIN` account only when that email does not already exist. If the email belongs to a non-admin user, startup fails closed.
+6. After the deployment is Live, immediately remove **both** bootstrap variables from Render and save again. The administrator account remains in the database; the temporary environment values are no longer needed.
+7. Open the Cloudflare Pages site and use the shared **Staff sign in** page. Successful authentication redirects the account to its role-specific workspace at `/admin`.
+
+An existing admin account is not reset or modified by the bootstrap runner. If an administrator already exists, do not set the bootstrap variables again.
+
+### Create shopkeeper and delivery accounts
+
+Sign in as the first administrator and open **People** in the Admin workspace. Use **Create an account** to create a Shopkeeper or Delivery Partner account with a unique email and a strong temporary password. The administrator can then open **Shops** and assign a shop to the new shopkeeper. Give credentials to staff through a private password manager or another secure channel, never through source code, frontend variables, screenshots or chat.
+
+All roles use the same sign-in form. The authenticated account role determines whether the user is sent to `/customer`, `/shopkeeper`, `/delivery` or `/admin`.
+
 ### Cloudflare Pages frontend
 
 Create a Pages project from the same repository and set:
