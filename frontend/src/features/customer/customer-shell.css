@@ -1774,3 +1774,64 @@
 
 /* WCAG AA: keep inactive customer navigation text above 4.5:1 on the warm header surface. */
 .customer-nav-link { color: #5f7366; }
+
+
+/* Keep the staff entry point discoverable without mixing staff roles into customer navigation. */
+.customer-shell-staff-link {
+  display: inline-flex;
+  min-height: 34px;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid #d7e2d4;
+  border-radius: 999px;
+  padding: .38rem .75rem;
+  color: #24563a;
+  background: #f2f7ed;
+  font-size: .68rem;
+  font-weight: 850;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: background-color 150ms ease, border-color 150ms ease;
+}
+
+.customer-shell-staff-link:hover {
+  border-color: #24563a;
+  background: #e6f1df;
+}
+
+.customer-shell-staff-link:focus-visible {
+  outline: 2px solid #24563a;
+  outline-offset: 3px;
+}
+
+@media (max-width: 760px) {
+  .customer-shell-header__account {
+    gap: .5rem;
+  }
+
+  .customer-shell-staff-link {
+    min-height: 30px;
+    padding-inline: .6rem;
+    font-size: .62rem;
+  }
+}
+
+.customer-nav-link--staff {
+  margin-left: .35rem;
+  border: 1px solid #d7e2d4;
+  border-radius: 999px;
+  padding-inline: .85rem;
+  color: #24563a;
+  background: #f2f7ed;
+}
+
+.customer-nav-link--staff:hover {
+  color: #173d2b;
+  background: #e6f1df;
+}
+
+@media (max-width: 760px) {
+  .customer-nav-link--staff {
+    display: none;
+  }
+}

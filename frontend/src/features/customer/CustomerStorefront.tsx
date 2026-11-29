@@ -444,9 +444,9 @@ export function CustomerStorefront({ view = 'home' }: { view?: 'home' | 'categor
           </section>
         )}
 
-        <section className="shop-section" aria-labelledby="shop-section-title">
         <NearbyShops token={token} onShopSelect={selectDiscoveredShop} />
 
+        <section className="shop-section" aria-labelledby="shop-section-title">
           <div className="customer-section-heading">
             <div>
               <p className="customer-eyebrow">SHOP LOCAL</p>
