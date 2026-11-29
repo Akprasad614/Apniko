@@ -1815,3 +1815,23 @@
     font-size: .62rem;
   }
 }
+
+.customer-nav-link--staff {
+  margin-left: .35rem;
+  border: 1px solid #d7e2d4;
+  border-radius: 999px;
+  padding-inline: .85rem;
+  color: #24563a;
+  background: #f2f7ed;
+}
+
+.customer-nav-link--staff:hover {
+  color: #173d2b;
+  background: #e6f1df;
+}
+
+@media (max-width: 760px) {
+  .customer-nav-link--staff {
+    display: none;
+  }
+}
