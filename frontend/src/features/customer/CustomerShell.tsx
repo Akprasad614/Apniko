@@ -38,7 +38,7 @@ export function CustomerShell() {
         </div>
       </header>
 
-      <nav className="customer-primary-nav" aria-label="Customer navigation">
+      <nav className="customer-primary-nav" aria-label="Customer and staff navigation">
         {navigation.map((item) => (
           <Link
             key={item.key}
@@ -50,6 +50,10 @@ export function CustomerShell() {
             <span>{item.label}</span>
           </Link>
         ))}
+        <Link className="customer-nav-link customer-nav-link--staff" to="/login">
+          <span aria-hidden="true">↗</span>
+          <span>Staff sign in</span>
+        </Link>
       </nav>
 
       <main id="customer-main" className="customer-shell-main">
