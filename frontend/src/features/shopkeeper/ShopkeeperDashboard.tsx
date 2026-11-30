@@ -112,6 +112,11 @@ export function ShopkeeperDashboard() {
   const [replenishmentError, setReplenishmentError] = useState('')
   const [analyticsLoading, setAnalyticsLoading] = useState(false)
   const [analyticsError, setAnalyticsError] = useState('')
+  const [newShopName, setNewShopName] = useState('')
+  const [newShopPhone, setNewShopPhone] = useState('')
+  const [newShopAddress, setNewShopAddress] = useState('')
+  const [newShopLatitude, setNewShopLatitude] = useState('')
+  const [newShopLongitude, setNewShopLongitude] = useState('')
 
   const selectedShop = useMemo(
     () => shops.find((shop) => shop.id === selectedShopId) ?? null,
@@ -165,6 +170,86 @@ export function ShopkeeperDashboard() {
       setLoadingShops(false)
     }
   }, [token])
+
+  function captureShopLocation() {
+    if (!navigator.geolocation) {
+      setError('This browser does not support location access. You can enter the shop coordinates manually.')
+      return
+    }
+
+    setBusyKey('shop-location-capture')
+    setError('')
+    setNotice('')
+    navigator.geolocation.getCurrentPosition(
+      (position) => {
+        setNewShopLatitude(position.coords.latitude.toFixed(6))
+        setNewShopLongitude(position.coords.longitude.toFixed(6))
+        setNotice('Current device location captured. Confirm the pin is at your shop before registering.')
+        setBusyKey('')
+      },
+      (locationError) => {
+        setError(locationError.code === locationError.PERMISSION_DENIED
+          ? 'Location permission was denied. Enter the shop coordinates manually if you want to add a map pin.'
+          : 'Could not read this device location. Try again or enter the coordinates manually.')
+        setBusyKey('')
+      },
+      { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 },
+    )
+  }
+
+  async function registerShop(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    const name = newShopName.trim()
+    const phone = newShopPhone.trim()
+    const address = newShopAddress.trim()
+    const hasLatitude = newShopLatitude.trim().length > 0
+    const hasLongitude = newShopLongitude.trim().length > 0
+
+    if (hasLatitude !== hasLongitude) {
+      setError('Enter both latitude and longitude, or leave both empty.')
+      return
+    }
+
+    const latitude = Number(newShopLatitude)
+    const longitude = Number(newShopLongitude)
+    if (hasLatitude && (
+      !Number.isFinite(latitude) || latitude < -90 || latitude > 90
+      || !Number.isFinite(longitude) || longitude < -180 || longitude > 180
+    )) {
+      setError('Enter valid coordinates: latitude -90 to 90 and longitude -180 to 180.')
+      return
+    }
+
+    setBusyKey('shop-create')
+    setError('')
+    setNotice('')
+    try {
+      const created = await apiRequest<ShopkeeperShop>(
+        '/api/shopkeeper/shops',
+        {
+          method: 'POST',
+          body: JSON.stringify({
+            name,
+            phone,
+            address,
+            ...(hasLatitude ? { latitude, longitude } : {}),
+          }),
+        },
+        token,
+      )
+      setNewShopName('')
+      setNewShopPhone('')
+      setNewShopAddress('')
+      setNewShopLatitude('')
+      setNewShopLongitude('')
+      setNotice(created.name + ' has been registered and linked to your shopkeeper account.')
+      await loadShops()
+    } catch (createError) {
+      setError(messageFor(createError))
+    } finally {
+      setBusyKey('')
+    }
+  }
 
   const loadOrders = useCallback(async (quiet = false) => {
     if (!quiet) setLoadingOrders(true)
@@ -664,10 +749,95 @@ export function ShopkeeperDashboard() {
         {loadingShops ? (
           <div className="shopkeeper-empty" role="status">Getting your shop ready…</div>
         ) : shops.length === 0 ? (
-          <div className="shopkeeper-empty">
-            <h2>No shop linked yet</h2>
-            <p>Your account is active, but it does not have a shop assigned. Ask the Apniko administrator to link your store before managing orders or stock.</p>
-          </div>
+          <section className="shopkeeper-empty shopkeeper-register-shop">
+            <p className="shopkeeper-eyebrow">GET YOUR STORE ONLINE</p>
+            <h2>Register your shop</h2>
+            <p>Your shop will be linked to this active shopkeeper account automatically. Use the real store name, public contact number and full address customers should see.</p>
+            <form className="shopkeeper-shop-registration" onSubmit={(event) => void registerShop(event)}>
+              <label>
+                Shop name
+                <input
+                  value={newShopName}
+                  onChange={(event) => setNewShopName(event.target.value)}
+                  maxLength={120}
+                  autoComplete="organization"
+                  required
+                  placeholder="e.g. Sharma Grocery Store"
+                />
+              </label>
+              <label>
+                Shop contact number
+                <input
+                  type="tel"
+                  value={newShopPhone}
+                  onChange={(event) => setNewShopPhone(event.target.value)}
+                  maxLength={30}
+                  autoComplete="tel"
+                  required
+                  placeholder="Public store phone number"
+                />
+              </label>
+              <label className="shopkeeper-shop-registration__address">
+                Full shop address
+                <textarea
+                  value={newShopAddress}
+                  onChange={(event) => setNewShopAddress(event.target.value)}
+                  maxLength={500}
+                  autoComplete="street-address"
+                  required
+                  rows={3}
+                  placeholder="Shop number, street/locality, city, state and PIN code"
+                />
+              </label>
+              <div className="shopkeeper-shop-registration__location">
+                <div>
+                  <strong>Shop map pin <span>Optional, recommended</span></strong>
+                  <p>Capture the location while standing at the shop, or enter coordinates manually. Check the pin before saving.</p>
+                </div>
+                <button
+                  type="button"
+                  className="shopkeeper-action-button"
+                  onClick={captureShopLocation}
+                  disabled={busyKey === 'shop-location-capture' || busyKey === 'shop-create'}
+                >
+                  {busyKey === 'shop-location-capture' ? 'Getting location…' : 'Use this device’s location'}
+                </button>
+              </div>
+              <div className="shopkeeper-shop-registration__coordinates">
+                <label>
+                  Latitude
+                  <input
+                    type="number"
+                    min="-90"
+                    max="90"
+                    step="any"
+                    value={newShopLatitude}
+                    onChange={(event) => setNewShopLatitude(event.target.value)}
+                    placeholder="e.g. 12.971600"
+                  />
+                </label>
+                <label>
+                  Longitude
+                  <input
+                    type="number"
+                    min="-180"
+                    max="180"
+                    step="any"
+                    value={newShopLongitude}
+                    onChange={(event) => setNewShopLongitude(event.target.value)}
+                    placeholder="e.g. 77.594600"
+                  />
+                </label>
+              </div>
+              <button
+                className="shopkeeper-primary-button"
+                type="submit"
+                disabled={busyKey === 'shop-create' || busyKey === 'shop-location-capture' || !newShopName.trim() || !newShopPhone.trim() || !newShopAddress.trim()}
+              >
+                {busyKey === 'shop-create' ? 'Registering shop…' : 'Register my shop'}
+              </button>
+            </form>
+          </section>
         ) : !selectedShop ? (
           <div className="shopkeeper-empty">Choose a shop to continue.</div>
         ) : (

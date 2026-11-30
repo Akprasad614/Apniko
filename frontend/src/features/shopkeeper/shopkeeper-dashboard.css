@@ -2090,3 +2090,146 @@
 .shopkeeper-app .shopkeeper-order__top small {
   color: #59645d;
 }
+
+/* First-time shop registration for an authenticated shopkeeper account. */
+.shopkeeper-register-shop {
+  display: grid;
+  gap: .75rem;
+  border-radius: 16px;
+  padding: clamp(1.1rem, 3vw, 1.8rem);
+  background: #fffefa;
+  box-shadow: 0 5px 24px rgb(35 50 39 / 5%);
+}
+
+.shopkeeper-register-shop > .shopkeeper-eyebrow {
+  margin: 0;
+}
+
+.shopkeeper-register-shop > h2 {
+  margin: 0;
+}
+
+.shopkeeper-register-shop > p:not(.shopkeeper-eyebrow) {
+  max-width: 720px;
+  margin: 0;
+  line-height: 1.65;
+}
+
+.shopkeeper-shop-registration {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: .9rem;
+  margin-top: .35rem;
+}
+
+.shopkeeper-shop-registration > label,
+.shopkeeper-shop-registration__coordinates > label {
+  display: grid;
+  min-width: 0;
+  gap: .35rem;
+  color: var(--lc-ink);
+  font-size: .68rem;
+  font-weight: 800;
+}
+
+.shopkeeper-shop-registration input,
+.shopkeeper-shop-registration textarea {
+  width: 100%;
+  min-width: 0;
+  min-height: 43px;
+  border: 1px solid var(--lc-line);
+  border-radius: var(--lc-radius-sm);
+  padding: .6rem .7rem;
+  color: var(--lc-ink);
+  background: #fff;
+  font: inherit;
+  font-size: .72rem;
+}
+
+.shopkeeper-shop-registration textarea {
+  min-height: 84px;
+  resize: vertical;
+}
+
+.shopkeeper-shop-registration input:focus-visible,
+.shopkeeper-shop-registration textarea:focus-visible {
+  outline: 2px solid var(--lc-moss);
+  outline-offset: 2px;
+}
+
+.shopkeeper-shop-registration__address {
+  grid-column: 1 / -1;
+}
+
+.shopkeeper-shop-registration__location {
+  display: flex;
+  grid-column: 1 / -1;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  border-top: 1px solid var(--lc-line);
+  padding-top: .8rem;
+}
+
+.shopkeeper-shop-registration__location > div {
+  display: grid;
+  gap: .2rem;
+}
+
+.shopkeeper-shop-registration__location strong {
+  color: var(--lc-forest);
+  font-size: .72rem;
+}
+
+.shopkeeper-shop-registration__location strong span {
+  margin-left: .35rem;
+  color: var(--lc-muted);
+  font-size: .6rem;
+  font-weight: 650;
+}
+
+.shopkeeper-shop-registration__location p {
+  max-width: 620px;
+  margin: 0;
+  color: var(--lc-muted);
+  font-size: .62rem;
+  line-height: 1.5;
+}
+
+.shopkeeper-shop-registration__coordinates {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: .9rem;
+}
+
+.shopkeeper-shop-registration > .shopkeeper-primary-button {
+  grid-column: 1 / -1;
+  width: 100%;
+  min-height: 46px;
+}
+
+@media (max-width: 640px) {
+  .shopkeeper-shop-registration {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .shopkeeper-shop-registration__location {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .shopkeeper-shop-registration__location > .shopkeeper-action-button {
+    width: 100%;
+  }
+
+  .shopkeeper-shop-registration__coordinates {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .shopkeeper-shop-registration__address,
+  .shopkeeper-shop-registration__location,
+  .shopkeeper-shop-registration > .shopkeeper-primary-button {
+    grid-column: auto;
+  }
+}
