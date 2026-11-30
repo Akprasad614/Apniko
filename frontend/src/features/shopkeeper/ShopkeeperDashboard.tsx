@@ -210,11 +210,11 @@ export function ShopkeeperDashboard() {
       return
     }
 
-    const latitude = hasLatitude ? Number(newShopLatitude) : undefined
-    const longitude = hasLongitude ? Number(newShopLongitude) : undefined
+    const latitude = Number(newShopLatitude)
+    const longitude = Number(newShopLongitude)
     if (hasLatitude && (
-      !Number.isFinite(latitude) || latitude! < -90 || latitude! > 90
-      || !Number.isFinite(longitude) || longitude! < -180 || longitude! > 180
+      !Number.isFinite(latitude) || latitude < -90 || latitude > 90
+      || !Number.isFinite(longitude) || longitude < -180 || longitude > 180
     )) {
       setError('Enter valid coordinates: latitude -90 to 90 and longitude -180 to 180.')
       return
