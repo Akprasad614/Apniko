@@ -2233,3 +2233,235 @@
     grid-column: auto;
   }
 }
+
+
+/* Shared master catalogue picker: same filter/table model as Admin. */
+.shopkeeper-master-picker {
+  display: grid;
+  gap: 1rem;
+  border-top: 3px solid var(--lc-forest);
+}
+
+.shopkeeper-master-picker > .shopkeeper-form-panel__heading {
+  align-items: start;
+}
+
+.shopkeeper-master-picker > .shopkeeper-form-panel__heading p:last-child {
+  max-width: 680px;
+  margin: .4rem 0 0;
+  color: var(--lc-muted);
+  font-size: .68rem;
+  line-height: 1.6;
+}
+
+.shopkeeper-master-picker__layout {
+  display: grid;
+  grid-template-columns: minmax(190px, 225px) minmax(0, 1fr);
+  gap: .9rem;
+  align-items: start;
+}
+
+.shopkeeper-master-filters {
+  display: grid;
+  gap: .75rem;
+  border: 1px solid var(--lc-line);
+  border-radius: var(--lc-radius-md);
+  padding: .9rem;
+  background: var(--lc-white);
+}
+
+.shopkeeper-master-filters h4 {
+  margin: 0;
+  color: var(--lc-forest);
+  font-size: .82rem;
+}
+
+.shopkeeper-master-filters > label {
+  display: grid;
+  gap: .35rem;
+  color: var(--lc-ink);
+  font-size: .66rem;
+  font-weight: 800;
+}
+
+.shopkeeper-master-filters input,
+.shopkeeper-master-filters select {
+  width: 100%;
+  min-width: 0;
+  min-height: 39px;
+  border: 1px solid var(--lc-line);
+  border-radius: var(--lc-radius-sm);
+  padding: .55rem .65rem;
+  color: var(--lc-ink);
+  background: var(--lc-white);
+  font: inherit;
+  font-size: .68rem;
+}
+
+.shopkeeper-master-table-panel {
+  min-width: 0;
+  overflow: hidden;
+  border: 1px solid var(--lc-line);
+  border-radius: var(--lc-radius-md);
+  background: var(--lc-white);
+}
+
+.shopkeeper-master-table-toolbar,
+.shopkeeper-master-table-pagination {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .7rem;
+  border-bottom: 1px solid var(--lc-line);
+  padding: .7rem .85rem;
+}
+
+.shopkeeper-master-table-toolbar > strong {
+  color: var(--lc-ink);
+  font-size: .7rem;
+}
+
+.shopkeeper-master-table-wrap {
+  width: 100%;
+  overflow-x: auto;
+}
+
+.shopkeeper-master-table {
+  width: 100%;
+  min-width: 650px;
+  border-collapse: collapse;
+  text-align: left;
+}
+
+.shopkeeper-master-table th {
+  border-bottom: 1px solid var(--lc-line);
+  padding: .65rem .7rem;
+  color: var(--lc-muted);
+  background: #f8f7f0;
+  font-size: .58rem;
+  font-weight: 850;
+  letter-spacing: .1em;
+  text-transform: uppercase;
+}
+
+.shopkeeper-master-table td {
+  border-bottom: 1px solid #ebe7db;
+  padding: .7rem;
+  vertical-align: middle;
+}
+
+.shopkeeper-master-table tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.shopkeeper-master-table tbody tr.is-selected {
+  background: #f4f7ed;
+}
+
+.shopkeeper-master-product,
+.shopkeeper-master-category {
+  display: grid;
+  min-width: 120px;
+  gap: .2rem;
+}
+
+.shopkeeper-master-product strong,
+.shopkeeper-master-category strong {
+  color: var(--lc-ink);
+  font-size: .7rem;
+  line-height: 1.4;
+}
+
+.shopkeeper-master-product span {
+  color: var(--lc-forest);
+  font-size: .64rem;
+}
+
+.shopkeeper-master-product small,
+.shopkeeper-master-category span {
+  color: var(--lc-muted);
+  font-size: .59rem;
+  line-height: 1.45;
+}
+
+.shopkeeper-master-status {
+  display: inline-flex;
+  max-width: 145px;
+  border-radius: 999px;
+  padding: .32rem .52rem;
+  color: #285c36;
+  background: #e7efdc;
+  font-size: .58rem;
+  font-weight: 850;
+  line-height: 1.35;
+}
+
+.shopkeeper-master-status.is-pending {
+  color: #80502a;
+  background: #f7eedc;
+}
+
+.shopkeeper-master-select {
+  min-height: 32px;
+  border: 1px solid var(--lc-forest);
+  border-radius: 999px;
+  padding: .35rem .65rem;
+  color: var(--lc-forest);
+  background: transparent;
+  font: inherit;
+  font-size: .62rem;
+  font-weight: 850;
+  cursor: pointer;
+}
+
+.shopkeeper-master-select.is-selected,
+.shopkeeper-master-select:hover {
+  color: white;
+  background: var(--lc-forest);
+}
+
+.shopkeeper-master-table-pagination {
+  border-top: 1px solid var(--lc-line);
+  border-bottom: 0;
+  color: var(--lc-muted);
+  font-size: .62rem;
+}
+
+.shopkeeper-reference-notice {
+  display: grid;
+  gap: .2rem;
+  border: 1px solid #e8d4aa;
+  border-radius: var(--lc-radius-md);
+  padding: .8rem .95rem;
+  color: #79502b;
+  background: #fbf3e4;
+}
+
+.shopkeeper-reference-notice strong {
+  font-size: .72rem;
+}
+
+.shopkeeper-reference-notice p {
+  margin: 0;
+  font-size: .65rem;
+  line-height: 1.55;
+}
+
+.shopkeeper-inventory-card__review-note {
+  margin: .25rem 0 0;
+  color: #80502a;
+  font-size: .62rem;
+  font-weight: 750;
+  line-height: 1.5;
+}
+
+@media (max-width: 760px) {
+  .shopkeeper-master-picker__layout {
+    grid-template-columns: 1fr;
+  }
+
+  .shopkeeper-master-table-pagination {
+    align-items: stretch;
+    flex-direction: column;
+  }
+}
