@@ -42,6 +42,15 @@ The CLI supports small, bounded batches (maximum 250 rows), explicit `--apply`, 
 
 **Important source limitation:** this Mendeley dataset is a packaged-food research/reference source, not a complete retail SKU feed. It lacks verified retail GTIN/barcode and retail pack size. Its rows are held in `NEEDS_REVIEW`; they cannot be made customer-visible until an administrator has independent evidence for those retail identity fields. No current selling price, MRP, pack size, stock, nutrition fact or barcode is inferred from the source.
 
+
+## Shared reference-library behaviour
+
+The Admin workspace exposes a searchable, paginated master product library with category, brand and review-status filters. The exact inspected Mendeley version-1 CSV can be uploaded from Admin; the endpoint verifies its pinned SHA-256, exact 25-column schema and 852-row count before importing in bounded batches. Each stable source row is linked to its product for repeatable, idempotent refreshes, and its raw source values, DOI, licence, attribution, file hash and quality warnings remain in private source provenance.
+
+All Mendeley imports are reference-only `NEEDS_REVIEW` records. Admins and shopkeepers can browse them; a shopkeeper may stage a reference in a shop inventory with that shop's own selling price and stock. A pending reference is never customer-visible. An admin must verify the retail barcode/GTIN and actual pack size against the physical package, then explicitly approve the product. Changing a previously approved retail identity returns it to review. A hidden product cannot be added to inventory, and re-importing the original source row does not erase an administrator's verified retail identity or moderation decision.
+
+The Shopkeeper inventory picker uses the same category-filtered master catalogue. Shop inventory rows remain separate from the shared product record: selling price, stock and availability are always owned by the shop. Customer marketplace queries continue to include only approved/visible master products.
+
 ## Data-source and publication policy
 
 - Keep Open Food Facts and derivatives excluded.
