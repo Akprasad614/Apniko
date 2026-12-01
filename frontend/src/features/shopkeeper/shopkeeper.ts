@@ -30,6 +30,8 @@ export interface ShopkeeperProduct {
   packSize?: string | null
   mrp?: number | null
   subcategory?: string | null
+  catalogueReviewStatus?: 'ACTIVE' | 'NEEDS_REVIEW' | 'HIDDEN' | null
+  catalogueSource?: string | null
 }
 
 export interface ShopkeeperInventoryItem {
@@ -49,6 +51,7 @@ export interface ShopkeeperInventoryItem {
   available: boolean
   lowStockThreshold: number
   lowStock: boolean
+  catalogueReviewStatus?: 'ACTIVE' | 'NEEDS_REVIEW' | 'HIDDEN' | null
 }
 
 export interface ShopkeeperOrderItem {
