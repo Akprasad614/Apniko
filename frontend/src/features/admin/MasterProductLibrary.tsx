@@ -110,6 +110,7 @@ export function MasterProductLibrary({
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
   const [busyId, setBusyId] = useState<number | null>(null)
+  const [hideReasons, setHideReasons] = useState<Record<number, string>>({})
   const [file, setFile] = useState<File | null>(null)
   const [importing, setImporting] = useState(false)
   const [importSummary, setImportSummary] = useState<ImportResult | null>(null)
@@ -241,6 +242,36 @@ export function MasterProductLibrary({
       await loadProducts(true)
     } catch (saveError) {
       setError(messageFor(saveError))
+    } finally {
+      setBusyId(null)
+    }
+  }
+
+  async function hideProduct(event: FormEvent<HTMLFormElement>, product: MasterProduct) {
+    event.preventDefault()
+    const reason = hideReasons[product.id]?.trim() ?? ''
+    if (!reason) {
+      setError('Add a reason before hiding this product.')
+      return
+    }
+    setBusyId(product.id)
+    setError('')
+    setNotice('')
+    try {
+      await apiRequest<MasterProduct>(
+        '/api/admin/catalogue/products/' + product.id + '/review',
+        { method: 'PATCH', body: JSON.stringify({ status: 'HIDDEN', reason }) },
+        token,
+      )
+      setNotice(product.name + ' has been hidden from customer discovery.')
+      setHideReasons((current) => {
+        const next = { ...current }
+        delete next[product.id]
+        return next
+      })
+      await loadProducts(true)
+    } catch (hideError) {
+      setError(messageFor(hideError))
     } finally {
       setBusyId(null)
     }
@@ -443,6 +474,29 @@ export function MasterProductLibrary({
                                 <button type="button" className="operations-button" disabled={busyId === product.id} onClick={() => void approveProduct(product)}>
                                   {busyId === product.id ? 'Saving…' : 'Approve & publish'}
                                 </button>
+                              )}
+                              {product.status !== 'HIDDEN' && (
+                                <details className="master-library-hide">
+                                  <summary>Hide product</summary>
+                                  <form onSubmit={(event) => void hideProduct(event, product)}>
+                                    <label>Reason for hiding
+                                      <textarea
+                                        value={hideReasons[product.id] ?? ''}
+                                        onChange={(event) => setHideReasons((current) => ({
+                                          ...current,
+                                          [product.id]: event.target.value,
+                                        }))}
+                                        maxLength={500}
+                                        rows={2}
+                                        required
+                                        placeholder="Why should this item stay out of the shared catalogue?"
+                                      />
+                                    </label>
+                                    <button type="submit" className="operations-button operations-button--secondary" disabled={busyId === product.id || !(hideReasons[product.id] ?? '').trim()}>
+                                      {busyId === product.id ? 'Saving…' : 'Confirm hide'}
+                                    </button>
+                                  </form>
+                                </details>
                               )}
                             </div>
                           </td>
