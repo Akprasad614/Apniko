@@ -497,3 +497,24 @@
     justify-content: space-between;
   }
 }
+
+.master-library-import-result details {
+  margin-top: .4rem;
+}
+
+.master-library-import-result summary {
+  cursor: pointer;
+  font-weight: 800;
+}
+
+.master-library-import-result ul {
+  max-height: 180px;
+  overflow: auto;
+  margin: .4rem 0 0;
+  padding-left: 1.2rem;
+}
+
+.master-library-import-result li {
+  margin: .2rem 0;
+  font-size: .64rem;
+}
