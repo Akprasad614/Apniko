@@ -64,7 +64,8 @@ export async function apiRequest<T>(
   const method = (options.method ?? 'GET').toUpperCase()
   const headers = new Headers(options.headers)
 
-  if (options.body && !headers.has('Content-Type')) {
+  if (options.body && !headers.has('Content-Type')
+    && !(typeof FormData !== 'undefined' && options.body instanceof FormData)) {
     headers.set('Content-Type', 'application/json')
   }
   headers.set('Accept', 'application/json')
