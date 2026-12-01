@@ -77,10 +77,17 @@ public class ProductCatalogImportService {
                 validateItem(item, mendeleySource);
                 String barcode = normalizeBarcode(item.barcode());
                 String identityKey = identityKey(item, barcode);
+                String recordId = requiredText(item.sourceRecordId(), "sourceRecordId", 160);
                 ProductCategory category = findCategory(item.category(), item.subcategory());
+                ProductCatalogueSourceRecord sourceRecord =
+                        sourceRecordRepository.findBySourceNameAndSourceRecordId(
+                                request.sourceName(), recordId).orElseGet(ProductCatalogueSourceRecord::new);
 
                 String matchKey = barcode == null ? "identity:" + identityKey : "barcode:" + barcode;
-                Product product = seenInBatch.get(matchKey);
+                Product product = sourceRecord.getProduct();
+                if (product == null) {
+                    product = seenInBatch.get(matchKey);
+                }
                 boolean created = false;
 
                 if (product == null) {
@@ -97,11 +104,6 @@ public class ProductCatalogImportService {
                 boolean sameSource = request.sourceName().equals(product.getCatalogueSource());
                 boolean changed = applyProductData(product, item, barcode, identityKey,
                         category, request, created || sameSource);
-
-                String recordId = requiredText(item.sourceRecordId(), "sourceRecordId", 160);
-                ProductCatalogueSourceRecord sourceRecord =
-                        sourceRecordRepository.findBySourceNameAndSourceRecordId(
-                                request.sourceName(), recordId).orElseGet(ProductCatalogueSourceRecord::new);
 
                 if (sourceRecord.getProduct() != null
                         && !Objects.equals(sourceRecord.getProduct().getId(), product.getId())) {
@@ -386,17 +388,22 @@ public class ProductCatalogImportService {
                 changed = true;
             }
         }
-        if (!Objects.equals(product.getIdentityKey(), identityKey)) {
+        // Mendeley is a nutrition/reference dataset, not a retail-SKU feed.
+        // Keep a verified GTIN identity once an administrator has added it; a
+        // source refresh must not replace it with the reference-row identity.
+        boolean mendeleyReferenceRow = MENDELEY_SOURCE.equals(request.sourceName().trim());
+        if (!(mendeleyReferenceRow && !blank(product.getBarcode()))
+                && !Objects.equals(product.getIdentityKey(), identityKey)) {
             product.setIdentityKey(identityKey);
             changed = true;
         }
 
-        // Mendeley is a nutrition/reference dataset, not a retail-SKU feed.
-        // It contains no verified GTIN or retail pack size, so none of its rows
-        // may become customer-visible until those facts are independently supplied.
-        boolean mendeleyReferenceRow = MENDELEY_SOURCE.equals(request.sourceName().trim());
+        // Mendeley rows remain reference-only until an administrator verifies
+        // a real retail GTIN and pack size against the physical package.
         boolean retailIdentityIncomplete = blank(product.getBarcode()) || blank(product.getPackSize());
-        if (mendeleyReferenceRow && retailIdentityIncomplete) {
+        if (product.getCatalogueReviewStatus() == ProductCatalogueReviewStatus.HIDDEN) {
+            // An explicit administrator hide decision is sticky across source refreshes.
+        } else if (mendeleyReferenceRow && retailIdentityIncomplete) {
             String reason = "Reference dataset row only: verified retail GTIN and pack size are not supplied. "
                     + "Complete the retail identity from an approved source before publishing.";
             if (item.sourceReviewReason() != null && !item.sourceReviewReason().isBlank()) {

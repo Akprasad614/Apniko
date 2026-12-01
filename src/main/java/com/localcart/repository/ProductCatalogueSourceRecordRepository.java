@@ -9,4 +9,6 @@ public interface ProductCatalogueSourceRecordRepository
         extends JpaRepository<ProductCatalogueSourceRecord, Long> {
     Optional<ProductCatalogueSourceRecord> findBySourceNameAndSourceRecordId(
             String sourceName, String sourceRecordId);
+
+    Optional<ProductCatalogueSourceRecord> findFirstByProduct_IdOrderByImportedAtDesc(Long productId);
 }
