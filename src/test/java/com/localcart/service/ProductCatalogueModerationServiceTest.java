@@ -66,13 +66,13 @@ class ProductCatalogueModerationServiceTest {
         assertEquals(1, result.getTotalElements());
         assertEquals("Poha", result.getContent().get(0).name());
         verify(productRepository).searchCatalogueReviewQueue(
-                eq(ProductCatalogueReviewStatus.NEEDS_REVIEW), eq("poha"), isNull(), isNull(), any());
+                eq(ProductCatalogueReviewStatus.NEEDS_REVIEW), eq("poha"), isNull(), isNull(), isNull(), any());
     }
 
     @Test
     void allStatusIncludesLegacyProductsAndRejectsLongSearchTerms() {
         when(productRepository.searchCatalogueReviewQueue(
-                isNull(), eq("rice"), isNull(), isNull(), any()))
+                isNull(), eq("rice"), isNull(), isNull(), isNull(), any()))
                 .thenReturn(new PageImpl<>(List.of(), PageRequest.of(0, 20), 0));
 
         var result = service.getReviewQueue("ALL", "rice", null, null, null, 0, 20);
