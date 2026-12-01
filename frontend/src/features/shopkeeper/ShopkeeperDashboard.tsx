@@ -101,7 +101,7 @@ export function ShopkeeperDashboard() {
   const [newProductId, setNewProductId] = useState('')
   const [catalogueSearch, setCatalogueSearch] = useState('')
   const [catalogueCategory, setCatalogueCategory] = useState('')
-  const [catalogueCategories, setCatalogueCategories] = useState<ShopkeeperCatalogueCategory[]>([])
+  const [catalogueCategories] = useState<ShopkeeperCatalogueCategory[]>([])
   const [newPrice, setNewPrice] = useState('')
   const [newStock, setNewStock] = useState('')
   const [editingItem, setEditingItem] = useState<ShopkeeperInventoryItem | null>(null)
