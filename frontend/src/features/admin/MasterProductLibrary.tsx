@@ -338,6 +338,12 @@ export function MasterProductLibrary({
           <strong>Import result: {importSummary.sourceRows} source rows checked</strong>
           <span>{importSummary.inserted} inserted · {importSummary.updated} updated · {importSummary.unchanged} unchanged · {importSummary.rejected} rejected</span>
           <small>Imported entries are reference-only and are not automatically published to customers.</small>
+          {importSummary.rejected > 0 && (
+            <details>
+              <summary>View rejected row details ({importSummary.rejected})</summary>
+              <ul>{importSummary.errors.map((item, index) => <li key={index}>{item}</li>)}</ul>
+            </details>
+          )}
         </div>
       )}
 
