@@ -302,7 +302,7 @@ public class MendeleyReferenceDatasetImportService {
         return value == null || value.isBlank() ? null : value;
     }
 
-    private List<List<String>> parseCsv(String csv) {
+    static List<List<String>> parseCsv(String csv) {
         List<List<String>> records = new ArrayList<>();
         List<String> record = new ArrayList<>();
         StringBuilder field = new StringBuilder();
@@ -331,7 +331,7 @@ public class MendeleyReferenceDatasetImportService {
                 field.setLength(0);
                 records.add(List.copyOf(record));
                 record.clear();
-                if (current == '\\r' && i + 1 < csv.length() && csv.charAt(i + 1) == '\\n') {
+                if (current == '\r' && i + 1 < csv.length() && csv.charAt(i + 1) == '\n') {
                     i++;
                 }
             } else {
