@@ -28,6 +28,8 @@ public interface ProductRepository extends JpaRepository<Product, Long> {
             SELECT product
             FROM Product product
             WHERE (:status IS NULL OR product.catalogueReviewStatus = :status)
+              AND (:category IS NULL OR LOWER(COALESCE(product.category, '')) = LOWER(:category))
+              AND (:brand IS NULL OR LOWER(COALESCE(product.brand, '')) = LOWER(:brand))
               AND (:searchTerm IS NULL
                    OR LOWER(product.name) LIKE LOWER(CONCAT('%', :searchTerm, '%'))
                    OR LOWER(COALESCE(product.brand, '')) LIKE LOWER(CONCAT('%', :searchTerm, '%'))
@@ -38,6 +40,8 @@ public interface ProductRepository extends JpaRepository<Product, Long> {
     Page<Product> searchCatalogueReviewQueue(
             @Param("status") ProductCatalogueReviewStatus status,
             @Param("searchTerm") String searchTerm,
+            @Param("category") String category,
+            @Param("brand") String brand,
             Pageable pageable
     );
 
