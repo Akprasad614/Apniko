@@ -5,7 +5,6 @@ import { useAuth } from '../../auth/AuthProvider'
 import { Button } from '../../components/Button'
 import { Wordmark } from '../../components/Wordmark'
 import { ApiError, apiRequest } from '../../lib/api'
-import { CatalogueReviewQueue } from './CatalogueReviewQueue'
 import { MasterProductLibrary } from './MasterProductLibrary'
 import { categoryNameExists } from './catalogueReview'
 import { AdminKhathaPanel } from './AdminKhathaPanel'
@@ -645,7 +644,6 @@ export function AdminDashboard() {
                   <p className="operations-help">MRP is a sourced reference value, not the shop's selling price. Enter an MRP source only when an MRP is provided.</p>
                   <button className="operations-button" type="submit" disabled={busyKey === 'create-product' || !productName.trim() || !productCategory}>{busyKey === 'create-product' ? 'Adding…' : 'Add to catalogue'}</button>
                 </form>
-                <CatalogueReviewQueue token={token} />
               </section>
             )}
             {tab === 'khatha' && <AdminKhathaPanel token={token} />}
