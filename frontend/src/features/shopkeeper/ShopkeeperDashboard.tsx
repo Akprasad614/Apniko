@@ -39,6 +39,14 @@ interface CatalogueProductPage {
   content: ShopkeeperProduct[]
   number: number
   last: boolean
+  totalElements: number
+  totalPages: number
+}
+
+interface ShopkeeperCatalogueCategory {
+  id: number
+  name: string
+  subcategories: Array<{ id: number; name: string; slug: string }>
 }
 type OrderFilter = 'ALL' | 'PLACED' | 'ACCEPTED' | 'PREPARING' | 'READY' | 'OUT_FOR_DELIVERY' | 'DELIVERED' | 'CANCELLED'
 
@@ -91,6 +99,8 @@ export function ShopkeeperDashboard() {
   const [showAddInventory, setShowAddInventory] = useState(false)
   const [newProductId, setNewProductId] = useState('')
   const [catalogueSearch, setCatalogueSearch] = useState('')
+  const [catalogueCategory, setCatalogueCategory] = useState('')
+  const [catalogueCategories, setCatalogueCategories] = useState<ShopkeeperCatalogueCategory[]>([])
   const [newPrice, setNewPrice] = useState('')
   const [newStock, setNewStock] = useState('')
   const [editingItem, setEditingItem] = useState<ShopkeeperInventoryItem | null>(null)
@@ -349,7 +359,12 @@ export function ShopkeeperDashboard() {
     if (tab === 'analytics' && selectedShopId !== null) void loadAnalytics()
   }, [loadAnalytics, selectedShopId, tab])
 
-  async function loadCataloguePage(page: number, append: boolean, query: string) {
+  async function loadCataloguePage(
+    page: number,
+    append: boolean,
+    query: string,
+    category = catalogueCategory,
+  ) {
     if (selectedShopId === null) return
     setCatalogueLoading(true)
     setError('')
@@ -360,6 +375,7 @@ export function ShopkeeperDashboard() {
         size: '24',
       })
       if (query.trim()) params.set('q', query.trim())
+      if (category.trim()) params.set('category', category.trim())
       const result = await apiRequest<CatalogueProductPage>(
         `/api/shopkeeper/shops/${selectedShopId}/catalogue?${params.toString()}`,
         {},
@@ -387,9 +403,18 @@ export function ShopkeeperDashboard() {
   async function openAddInventory() {
     setShowAddInventory(true)
     setCatalogueSearch('')
+    setCatalogueCategory('')
     setNewProductId('')
     setError('')
-    await loadCataloguePage(0, false, '')
+    try {
+      const categoryOptions = await apiRequest<ShopkeeperCatalogueCategory[]>(
+        '/api/catalogue/categories', {}, token,
+      )
+      setCatalogueCategories(categoryOptions)
+    } catch (categoryError) {
+      setError(messageFor(categoryError))
+    }
+    await loadCataloguePage(0, false, '', '')
   }
 
   async function saveOrderFulfilment(
