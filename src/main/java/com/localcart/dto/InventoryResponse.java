@@ -15,6 +15,7 @@ public class InventoryResponse {
     private String barcode;
     private String packSize;
     private BigDecimal mrp;
+    private String catalogueReviewStatus;
     private double price;
     private int stockQuantity;
     private boolean available;
@@ -55,6 +56,8 @@ public class InventoryResponse {
     public void setPackSize(String packSize) { this.packSize = packSize; }
 
     public BigDecimal getMrp() { return mrp; }
+    public String getCatalogueReviewStatus() { return catalogueReviewStatus; }
+    public void setCatalogueReviewStatus(String catalogueReviewStatus) { this.catalogueReviewStatus = catalogueReviewStatus; }
     public void setMrp(BigDecimal mrp) { this.mrp = mrp; }
 
     public double getPrice() { return price; }
