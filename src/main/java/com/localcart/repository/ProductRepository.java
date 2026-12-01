@@ -49,7 +49,9 @@ public interface ProductRepository extends JpaRepository<Product, Long> {
             SELECT product
             FROM Product product
             WHERE (product.catalogueReviewStatus IS NULL
-                   OR product.catalogueReviewStatus = :visibleStatus)
+                   OR product.catalogueReviewStatus = :visibleStatus
+                   OR product.catalogueReviewStatus = :reviewStatus)
+              AND (:category IS NULL OR LOWER(COALESCE(product.category, '')) = LOWER(:category))
               AND NOT EXISTS (
                   SELECT inventory.id
                   FROM ShopInventory inventory
@@ -68,7 +70,9 @@ public interface ProductRepository extends JpaRepository<Product, Long> {
             SELECT COUNT(product)
             FROM Product product
             WHERE (product.catalogueReviewStatus IS NULL
-                   OR product.catalogueReviewStatus = :visibleStatus)
+                   OR product.catalogueReviewStatus = :visibleStatus
+                   OR product.catalogueReviewStatus = :reviewStatus)
+              AND (:category IS NULL OR LOWER(COALESCE(product.category, '')) = LOWER(:category))
               AND NOT EXISTS (
                   SELECT inventory.id
                   FROM ShopInventory inventory
@@ -87,6 +91,8 @@ public interface ProductRepository extends JpaRepository<Product, Long> {
             @Param("shopId") Long shopId,
             @Param("searchTerm") String searchTerm,
             @Param("visibleStatus") ProductCatalogueReviewStatus visibleStatus,
+            @Param("reviewStatus") ProductCatalogueReviewStatus reviewStatus,
+            @Param("category") String category,
             Pageable pageable
     );
 
