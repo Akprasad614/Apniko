@@ -17,6 +17,11 @@ public record CatalogueReviewItemResponse(
         String reviewReason,
         Instant importedAt,
         Instant reviewedAt,
-        String reviewedBy
+        String reviewedBy,
+        String sourceRecordId,
+        String sourceUrl,
+        String sourceLicense,
+        String attribution,
+        String sourceMetadataJson
 ) {
 }
