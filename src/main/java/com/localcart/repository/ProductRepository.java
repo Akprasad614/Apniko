@@ -29,6 +29,7 @@ public interface ProductRepository extends JpaRepository<Product, Long> {
             FROM Product product
             WHERE (:status IS NULL OR product.catalogueReviewStatus = :status)
               AND (:category IS NULL OR LOWER(COALESCE(product.category, '')) = LOWER(:category))
+              AND (:subcategory IS NULL OR LOWER(COALESCE(product.subcategory, '')) = LOWER(:subcategory))
               AND (:brand IS NULL OR LOWER(COALESCE(product.brand, '')) = LOWER(:brand))
               AND (:searchTerm IS NULL
                    OR LOWER(product.name) LIKE LOWER(CONCAT('%', :searchTerm, '%'))
@@ -41,6 +42,7 @@ public interface ProductRepository extends JpaRepository<Product, Long> {
             @Param("status") ProductCatalogueReviewStatus status,
             @Param("searchTerm") String searchTerm,
             @Param("category") String category,
+            @Param("subcategory") String subcategory,
             @Param("brand") String brand,
             Pageable pageable
     );
@@ -52,6 +54,8 @@ public interface ProductRepository extends JpaRepository<Product, Long> {
                    OR product.catalogueReviewStatus = :visibleStatus
                    OR product.catalogueReviewStatus = :reviewStatus)
               AND (:category IS NULL OR LOWER(COALESCE(product.category, '')) = LOWER(:category))
+              AND (:subcategory IS NULL OR LOWER(COALESCE(product.subcategory, '')) = LOWER(:subcategory))
+              AND (:brand IS NULL OR LOWER(COALESCE(product.brand, '')) = LOWER(:brand))
               AND NOT EXISTS (
                   SELECT inventory.id
                   FROM ShopInventory inventory
@@ -93,6 +97,8 @@ public interface ProductRepository extends JpaRepository<Product, Long> {
             @Param("visibleStatus") ProductCatalogueReviewStatus visibleStatus,
             @Param("reviewStatus") ProductCatalogueReviewStatus reviewStatus,
             @Param("category") String category,
+            @Param("subcategory") String subcategory,
+            @Param("brand") String brand,
             Pageable pageable
     );
 
