@@ -33,8 +33,9 @@ import type {
 import './shopkeeper-dashboard.css'
 import { NotificationCenter } from '../shared/NotificationCenter'
 import { ShopkeeperKhathaWorkspace } from './ShopkeeperKhathaWorkspace'
+import { ShopkeeperMasterProductLibrary } from './ShopkeeperMasterProductLibrary'
 
-type DashboardTab = 'overview' | 'orders' | 'inventory' | 'analytics' | 'khatha'
+type DashboardTab = 'overview' | 'orders' | 'inventory' | 'library' | 'analytics' | 'khatha'
 interface CatalogueProductPage {
   content: ShopkeeperProduct[]
   number: number
@@ -401,20 +402,10 @@ export function ShopkeeperDashboard() {
   }
 
   async function openAddInventory() {
-    setShowAddInventory(true)
-    setCatalogueSearch('')
-    setCatalogueCategory('')
-    setNewProductId('')
+    setShowAddInventory(false)
+    setTab('library')
     setError('')
-    try {
-      const categoryOptions = await apiRequest<ShopkeeperCatalogueCategory[]>(
-        '/api/catalogue/categories', {}, token,
-      )
-      setCatalogueCategories(categoryOptions)
-    } catch (categoryError) {
-      setError(messageFor(categoryError))
-    }
-    await loadCataloguePage(0, false, '', '')
+    setNotice('')
   }
 
   async function saveOrderFulfilment(
@@ -746,6 +737,7 @@ export function ShopkeeperDashboard() {
             ['overview', 'Overview', '⌂'],
             ['orders', 'Orders', '▤'],
             ['inventory', 'Inventory', '▦'],
+            ['library', 'Master library', '▤'],
             ['analytics', 'Performance', '↗'],
             ['khatha', 'Khatha', '₹'],
           ] as const).map(([key, label, symbol]) => (
@@ -1528,6 +1520,18 @@ export function ShopkeeperDashboard() {
                   </div>
                 )}
               </section>
+            )}
+            {tab === 'library' && (
+              <ShopkeeperMasterProductLibrary
+                token={token}
+                shopId={selectedShop.id}
+                onBack={() => setTab('inventory')}
+                onAdded={() => {
+                  void loadInventory(selectedShop.id, true)
+                  setTab('inventory')
+                  setNotice('Product added to this shop’s inventory. Set or adjust its price and stock from Inventory.')
+                }}
+              />
             )}
             {tab === 'khatha' && <ShopkeeperKhathaWorkspace token={token} shopId={selectedShop.id} />}
           </>
