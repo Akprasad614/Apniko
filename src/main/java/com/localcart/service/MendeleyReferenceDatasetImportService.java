@@ -321,12 +321,12 @@ public class MendeleyReferenceDatasetImportService {
                 } else {
                     field.append(current);
                 }
-            } else if (current == '"' && field.isEmpty()) {
+            } else if (current == '"' && field.length() == 0) {
                 quoted = true;
             } else if (current == ',') {
                 record.add(field.toString());
                 field.setLength(0);
-            } else if (current == '\\n' || current == '\\r') {
+            } else if (current == '\n' || current == '\r') {
                 record.add(field.toString());
                 field.setLength(0);
                 records.add(List.copyOf(record));
