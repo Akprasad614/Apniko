@@ -186,20 +186,32 @@ public class ProductCatalogueModerationService {
             throw new BadRequestException("This retail identity is already assigned to another product.");
         }
 
+        String normalizedUnit = request.netQuantityUnit() == null
+                ? null : request.netQuantityUnit().trim().toLowerCase(Locale.ROOT);
+        boolean retailIdentityChanged = !java.util.Objects.equals(product.getBarcode(), barcode)
+                || !java.util.Objects.equals(product.getPackSize(), packSize)
+                || !java.util.Objects.equals(product.getNetQuantity(), request.netQuantity())
+                || !java.util.Objects.equals(product.getNetQuantityUnit(), normalizedUnit)
+                || !java.util.Objects.equals(product.getMrp(), mrp)
+                || !java.util.Objects.equals(product.getMrpSource(), mrpSource);
+
         product.setBarcode(barcode);
         product.setPackSize(packSize);
         product.setNetQuantity(request.netQuantity());
-        product.setNetQuantityUnit(request.netQuantityUnit() == null
-                ? null : request.netQuantityUnit().trim().toLowerCase(Locale.ROOT));
+        product.setNetQuantityUnit(normalizedUnit);
         product.setIdentityKey(identityKey);
         product.setMrp(mrp);
         product.setMrpSource(mrpSource);
         product.setMrpVerifiedAt(mrp == null ? null : Instant.now());
-        if (product.getCatalogueReviewStatus() != ProductCatalogueReviewStatus.ACTIVE) {
+
+        if (retailIdentityChanged
+                && product.getCatalogueReviewStatus() != ProductCatalogueReviewStatus.HIDDEN) {
             product.setCatalogueReviewStatus(ProductCatalogueReviewStatus.NEEDS_REVIEW);
             product.setCatalogueReviewReason(
-                    "Retail barcode and pack details were entered by an administrator. "
-                    + "Confirm the product against the physical pack, then approve it for customer discovery.");
+                    "Retail identity details changed. Confirm the physical package and re-approve "
+                    + "before customer discovery.");
+            product.setCatalogueReviewedAt(null);
+            product.setCatalogueReviewedBy(null);
         }
         return toResponse(productRepository.save(product));
     }
