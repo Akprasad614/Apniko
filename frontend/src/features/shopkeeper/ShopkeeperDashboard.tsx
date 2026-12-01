@@ -1436,9 +1436,9 @@ export function ShopkeeperDashboard() {
                     <div className="shopkeeper-form-grid">
                       <label>Price (₹)<input type="number" min="0" step="0.01" value={editPrice} onChange={(event) => setEditPrice(event.target.value)} required /></label>
                       <label>Available quantity<input type="number" min="0" step="1" value={editStock} onChange={(event) => setEditStock(event.target.value)} required /></label>
-                      <label className="shopkeeper-checkbox-field"><input type="checkbox" checked={editAvailable} onChange={(event) => setEditAvailable(event.target.checked)} /> Listed for customers</label>
+                      <label className="shopkeeper-checkbox-field"><input type="checkbox" checked={editAvailable} disabled={editingItem.catalogueReviewStatus === 'NEEDS_REVIEW'} onChange={(event) => setEditAvailable(event.target.checked)} /> Listed for customers</label>
                     </div>
-                    <p className="shopkeeper-form-help">Hiding a listing keeps its stock record and movement history. A listing cannot be shown when its quantity is zero.</p>
+                    <p className="shopkeeper-form-help">{editingItem.catalogueReviewStatus === 'NEEDS_REVIEW' ? 'This reference product remains hidden from customer discovery until an administrator verifies its retail identity and approves it.' : 'Hiding a listing keeps its stock record and movement history. A listing cannot be shown when its quantity is zero.'}</p>
                     <div className="shopkeeper-form-actions"><button className="shopkeeper-primary-button" type="submit" disabled={busyKey === `inventory-${editingItem.id}`}>{busyKey === `inventory-${editingItem.id}` ? 'Saving…' : 'Save changes'}</button><button type="button" className="shopkeeper-text-button" onClick={() => setEditingItem(null)}>Discard</button></div>
                   </form>
                 )}
@@ -1457,16 +1457,18 @@ export function ShopkeeperDashboard() {
                 {loadingInventory ? <div className="shopkeeper-empty" role="status">Loading stock records…</div> : visibleInventory.length ? (
                   <div className="shopkeeper-inventory-grid">
                     {visibleInventory.map((item) => {
-                      const isVisible = item.available && item.stockQuantity > 0
+                      const isPendingReview = item.catalogueReviewStatus === 'NEEDS_REVIEW'
+                      const isVisible = !isPendingReview && item.available && item.stockQuantity > 0
                       const isLow = item.lowStock || item.stockQuantity <= item.lowStockThreshold
                       return (
                         <article className="shopkeeper-inventory-card" key={item.id}>
                           <div className="shopkeeper-inventory-card__body">
                             <span className={'shopkeeper-inventory-card__listing' + (isVisible ? ' is-visible' : '')}>
-                              {isVisible ? 'Listed for customers' : 'Not listed'}
+                              {isPendingReview ? 'Awaiting admin verification' : isVisible ? 'Listed for customers' : 'Not listed'}
                             </span>
                             <p className="shopkeeper-inventory-card__brand">{item.brand || 'Brand not listed'}</p>
                             <h3>{item.productName}</h3>
+                            {isPendingReview && <p className="shopkeeper-inventory-card__review-note">Reference entry · hidden from customer discovery until verified</p>}
                             <p className="shopkeeper-inventory-card__pack">
                               {[item.packSize, item.category].filter(Boolean).join(' · ') || 'Pack details not listed'}
                             </p>
