@@ -77,6 +77,8 @@ public interface ProductRepository extends JpaRepository<Product, Long> {
                    OR product.catalogueReviewStatus = :visibleStatus
                    OR product.catalogueReviewStatus = :reviewStatus)
               AND (:category IS NULL OR LOWER(COALESCE(product.category, '')) = LOWER(:category))
+              AND (:subcategory IS NULL OR LOWER(COALESCE(product.subcategory, '')) = LOWER(:subcategory))
+              AND (:brand IS NULL OR LOWER(COALESCE(product.brand, '')) = LOWER(:brand))
               AND NOT EXISTS (
                   SELECT inventory.id
                   FROM ShopInventory inventory
