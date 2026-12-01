@@ -40,10 +40,10 @@ class ProductCatalogueModerationServiceTest {
         product.setCatalogueReviewStatus(ProductCatalogueReviewStatus.NEEDS_REVIEW);
         ReflectionTestUtils.setField(product, "id", 25L);
         when(productRepository.searchCatalogueReviewQueue(
-                eq(ProductCatalogueReviewStatus.NEEDS_REVIEW), isNull(), isNull(), isNull(), any()))
+                eq(ProductCatalogueReviewStatus.NEEDS_REVIEW), isNull(), isNull(), isNull(), isNull(), any()))
                 .thenReturn(new PageImpl<>(List.of(product), PageRequest.of(0, 50), 1));
 
-        var result = service.getReviewQueue(null, null, null, null, 0, 50);
+        var result = service.getReviewQueue(null, null, null, null, null, 0, 50);
 
         assertEquals(1, result.getTotalElements());
         assertEquals(25L, result.getContent().get(0).id());
@@ -58,10 +58,10 @@ class ProductCatalogueModerationServiceTest {
         product.setCatalogueReviewStatus(ProductCatalogueReviewStatus.NEEDS_REVIEW);
         ReflectionTestUtils.setField(product, "id", 26L);
         when(productRepository.searchCatalogueReviewQueue(
-                eq(ProductCatalogueReviewStatus.NEEDS_REVIEW), eq("poha"), isNull(), isNull(), any()))
+                eq(ProductCatalogueReviewStatus.NEEDS_REVIEW), eq("poha"), isNull(), isNull(), isNull(), any()))
                 .thenReturn(new PageImpl<>(List.of(product), PageRequest.of(0, 20), 1));
 
-        var result = service.getReviewQueue(" needs_review ", " poha ", null, null, 0, 20);
+        var result = service.getReviewQueue(" needs_review ", " poha ", null, null, null, 0, 20);
 
         assertEquals(1, result.getTotalElements());
         assertEquals("Poha", result.getContent().get(0).name());
@@ -75,12 +75,12 @@ class ProductCatalogueModerationServiceTest {
                 isNull(), eq("rice"), isNull(), isNull(), any()))
                 .thenReturn(new PageImpl<>(List.of(), PageRequest.of(0, 20), 0));
 
-        var result = service.getReviewQueue("ALL", "rice", null, null, 0, 20);
+        var result = service.getReviewQueue("ALL", "rice", null, null, null, 0, 20);
 
         assertTrue(result.isEmpty());
-        verify(productRepository).searchCatalogueReviewQueue(isNull(), eq("rice"), isNull(), isNull(), any());
+        verify(productRepository).searchCatalogueReviewQueue(isNull(), eq("rice"), isNull(), isNull(), isNull(), any());
         assertThrows(BadRequestException.class,
-                () -> service.getReviewQueue("ALL", "x".repeat(101), null, null, 0, 20));
+                () -> service.getReviewQueue("ALL", "x".repeat(101), null, null, null, 0, 20));
     }
 
     @Test
