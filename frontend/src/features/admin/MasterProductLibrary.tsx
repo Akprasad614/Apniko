@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import type { ChangeEvent, FormEvent } from 'react'
 import { ApiError, apiRequest } from '../../lib/api'
 import './master-product-library.css'
+import '../shopkeeper/shopkeeper-master-product-library.css'
 
 type ReviewStatus = 'NEEDS_REVIEW' | 'ACTIVE' | 'HIDDEN' | null
 
