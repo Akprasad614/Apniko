@@ -28,11 +28,12 @@ public class ProductCatalogueModerationController {
             @RequestParam(required = false, defaultValue = "NEEDS_REVIEW") String status,
             @RequestParam(required = false) String q,
             @RequestParam(required = false) String category,
+            @RequestParam(required = false) String subcategory,
             @RequestParam(required = false) String brand,
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "20") int size) {
         return ResponseEntity.ok(moderationService.getReviewQueue(
-                status, q, category, brand, page, size));
+                status, q, category, subcategory, brand, page, size));
     }
 
     @PatchMapping("/products/{productId}/retail-identity")
