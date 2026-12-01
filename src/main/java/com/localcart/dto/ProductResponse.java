@@ -14,6 +14,8 @@ public class ProductResponse {
     private String barcode;
     private String packSize;
     private BigDecimal mrp;
+    private String catalogueReviewStatus;
+    private String catalogueSource;
 
     public ProductResponse() {
     }
@@ -34,6 +36,9 @@ public class ProductResponse {
         response.barcode = product.getBarcode();
         response.packSize = product.getPackSize();
         response.mrp = product.getMrp();
+        response.catalogueReviewStatus = product.getCatalogueReviewStatus() == null
+                ? "ACTIVE" : product.getCatalogueReviewStatus().name();
+        response.catalogueSource = product.getCatalogueSource();
 
         return response;
     }
@@ -46,4 +51,6 @@ public class ProductResponse {
     public String getBarcode() { return barcode; }
     public String getPackSize() { return packSize; }
     public BigDecimal getMrp() { return mrp; }
+    public String getCatalogueReviewStatus() { return catalogueReviewStatus; }
+    public String getCatalogueSource() { return catalogueSource; }
 }
