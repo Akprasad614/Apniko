@@ -6,6 +6,7 @@ import { Button } from '../../components/Button'
 import { Wordmark } from '../../components/Wordmark'
 import { ApiError, apiRequest } from '../../lib/api'
 import { CatalogueReviewQueue } from './CatalogueReviewQueue'
+import { MasterProductLibrary } from './MasterProductLibrary'
 import { categoryNameExists } from './catalogueReview'
 import { AdminKhathaPanel } from './AdminKhathaPanel'
 import '../shared/operations.css'
@@ -604,6 +605,7 @@ export function AdminDashboard() {
             {tab === 'catalogue' && (
               <section>
                 <div className="operations-section-heading"><div><p className="operations-eyebrow">SHARED PRODUCTS</p><h2>Product catalogue</h2><p>Shopkeepers add these products to their own inventory and set local prices.</p></div></div>
+                <MasterProductLibrary token={token} categories={categories} onDataChanged={() => void loadData(true)} />
                 <form className="operations-panel operations-form" onSubmit={(event) => void createCategory(event)}>
                   <div>
                     <p className="operations-eyebrow">CATALOGUE TAXONOMY</p>
@@ -626,22 +628,6 @@ export function AdminDashboard() {
                   </button>
                   <p className="operations-help">{categories.length} top-level categories currently available. Category changes affect the shared catalogue, not shop-specific prices or stock.</p>
                 </form>
-
-                <article className="operations-panel operations-form">
-                  <div>
-                    <p className="operations-eyebrow">CONTROLLED BULK INTAKE</p>
-                    <h3>Import an approved catalogue file</h3>
-                    <p>Bulk intake is deliberately dry-run-first and uses the reviewed command-line importer. It does not scrape retailer websites or download datasets.</p>
-                  </div>
-                  <ol className="operations-help">
-                    <li>Obtain the exact source file and confirm its commercial-use licence and attribution obligations.</li>
-                    <li>Run the importer in dry-run mode first; review row counts, rejected rows and source provenance.</li>
-                    <li>Only apply an approved source over HTTPS using a short-lived administrator token stored in your secret manager.</li>
-                  </ol>
-                  <pre className="operations-code"><code>{'python3 -m venv .venv-catalogue\nsource .venv-catalogue/bin/activate\npython -m pip install -r scripts/catalogue/requirements.txt\npython scripts/catalogue/import_catalogue.py /path/to/approved-catalogue.csv'}</code></pre>
-                  <p className="operations-help">The currently integrated Mendeley file is a nutrition/reference dataset, not a retail SKU feed. Its 852 rows remain in Needs review until an independently approved source verifies each sellable retail variant. Never infer barcode, pack size, MRP or shop price from that dataset.</p>
-                  <p className="operations-help">For apply mode, use the documented <code>--apply</code>, <code>--license-confirmed</code> and <code>--commercial-use-confirmed</code> flags only after legal/source review. Keep the administrator token out of shell history and source control.</p>
-                </article>
 
                 <form className="operations-panel operations-form" onSubmit={(event) => void createProduct(event)}>
                   <div><p className="operations-eyebrow">NEW CATALOGUE ITEM</p><h3>Add a product</h3><p>Master product details are shared; each shop still controls its own selling price and stock.</p></div>
