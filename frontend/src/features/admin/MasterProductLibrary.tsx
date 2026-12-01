@@ -102,6 +102,7 @@ export function MasterProductLibrary({
   const [pageSize, setPageSize] = useState(20)
   const [status, setStatus] = useState('ALL')
   const [category, setCategory] = useState('')
+  const [subcategory, setSubcategory] = useState('')
   const [brand, setBrand] = useState('')
   const [searchDraft, setSearchDraft] = useState('')
   const [search, setSearch] = useState('')
@@ -126,6 +127,7 @@ export function MasterProductLibrary({
       })
       if (search) params.set('q', search)
       if (category) params.set('category', category)
+      if (subcategory) params.set('subcategory', subcategory)
       if (brand.trim()) params.set('brand', brand.trim())
       const next = await apiRequest<ProductPage>(
         '/api/admin/catalogue/review-queue?' + params.toString(),
@@ -142,7 +144,7 @@ export function MasterProductLibrary({
     } finally {
       if (!quiet) setLoading(false)
     }
-  }, [brand, category, page, pageSize, search, status, token])
+  }, [brand, category, subcategory, page, pageSize, search, status, token])
 
   useEffect(() => {
     void loadProducts()
@@ -157,6 +159,7 @@ export function MasterProductLibrary({
   function clearFilters() {
     setStatus('ALL')
     setCategory('')
+    setSubcategory('')
     setBrand('')
     setSearch('')
     setSearchDraft('')
@@ -300,6 +303,8 @@ export function MasterProductLibrary({
     }
   }
 
+  const selectedCategory = categories.find((item) => item.name === category)
+
   return (
     <section className="master-library" aria-labelledby="master-library-heading">
       <div className="master-library__intro">
@@ -352,7 +357,26 @@ export function MasterProductLibrary({
 
       <div className="master-library-layout">
         <aside className="master-library-filters" aria-label="Catalogue filters">
-          <div className="master-library-filters__heading"><h3>Filters</h3><span>⌘</span></div>
+          <div className="master-library-filters__heading"><h3>Browse categories</h3><span>{categories.length}</span></div>
+          <div className="master-library-category-browser">
+            <button type="button" className={!category ? 'is-active' : ''} onClick={() => { setCategory(''); setSubcategory(''); setPage(0) }}>All categories</button>
+            {categories.map((item) => (
+              <div className="master-library-category-browser__group" key={item.id}>
+                <button type="button" className={category === item.name && !subcategory ? 'is-active' : ''} onClick={() => { setCategory(item.name); setSubcategory(''); setPage(0) }}>
+                  <span>{item.name}</span><small>{item.subcategories?.length ?? 0}</small>
+                </button>
+                {category === item.name && item.subcategories?.length ? (
+                  <div className="master-library-category-browser__children">
+                    {item.subcategories.map((child) => (
+                      <button type="button" key={child.id} className={subcategory === child.name ? 'is-active' : ''} onClick={() => { setSubcategory(child.name); setPage(0) }}>
+                        {child.name}
+                      </button>
+                    ))}
+                  </div>
+                ) : null}
+              </div>
+            ))}
+          </div>
           <form onSubmit={submitSearch}>
             <label>
               Product name or brand
@@ -360,9 +384,16 @@ export function MasterProductLibrary({
             </label>
             <label>
               Category
-              <select value={category} onChange={(event) => { setCategory(event.target.value); setPage(0) }}>
+              <select value={category} onChange={(event) => { setCategory(event.target.value); setSubcategory(''); setPage(0) }}>
                 <option value="">All categories</option>
                 {categories.map((item) => <option key={item.id} value={item.name}>{item.name}</option>)}
+              </select>
+            </label>
+            <label>
+              Subcategory
+              <select value={subcategory} onChange={(event) => { setSubcategory(event.target.value); setPage(0) }} disabled={!selectedCategory}>
+                <option value="">All subcategories</option>
+                {(selectedCategory?.subcategories ?? []).map((item) => <option key={item.id} value={item.name}>{item.name}</option>)}
               </select>
             </label>
             <label>
@@ -453,6 +484,7 @@ export function MasterProductLibrary({
                                 <summary>Source data</summary>
                                 <div className="master-library-source-detail">
                                   <p><strong>Licence:</strong> {product.sourceLicense || 'Not recorded'}</p>
+                                  <p><strong>Attribution:</strong> {product.attribution || 'Not recorded'}</p>
                                   <p><strong>Imported:</strong> {formatDate(product.importedAt)}</p>
                                   {product.sourceUrl && <p><a href={product.sourceUrl} target="_blank" rel="noreferrer">Open original source ↗</a></p>}
                                   <dl>
