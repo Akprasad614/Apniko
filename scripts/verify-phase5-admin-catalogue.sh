@@ -14,7 +14,12 @@ required=(
   "src/main/java/com/localcart/dto/ProductImportBatchRequest.java"
   "src/main/java/com/localcart/dto/ProductImportBatchResponse.java"
   "frontend/src/features/admin/AdminDashboard.tsx"
+  "frontend/src/features/admin/MasterProductLibrary.tsx"
+  "frontend/src/features/admin/master-product-library.css"
   "frontend/src/features/admin/CatalogueReviewQueue.tsx"
+  "src/main/java/com/localcart/service/MendeleyReferenceDatasetImportService.java"
+  "src/main/java/com/localcart/dto/MendeleyReferenceImportResponse.java"
+  "src/main/java/com/localcart/dto/CatalogueRetailIdentityRequest.java"
   "frontend/src/features/admin/catalogueReview.test.ts"
   "src/test/java/com/localcart/service/ProductCatalogImportServiceTest.java"
   "src/test/java/com/localcart/service/ProductCatalogueModerationServiceTest.java"
@@ -47,8 +52,20 @@ grep -Fq "@PreAuthorize(\"hasRole('ADMIN')\")" src/main/java/com/localcart/contr
 grep -Fq 'async function createCategory' frontend/src/features/admin/AdminDashboard.tsx
 grep -Fq 'categoryNameExists' frontend/src/features/admin/catalogueReview.ts
 grep -Fq 'CATALOGUE TAXONOMY' frontend/src/features/admin/AdminDashboard.tsx
-grep -Fq 'CONTROLLED BULK INTAKE' frontend/src/features/admin/AdminDashboard.tsx
+grep -Fq 'MasterProductLibrary' frontend/src/features/admin/AdminDashboard.tsx
+grep -Fq 'import-mendeley-reference' frontend/src/features/admin/MasterProductLibrary.tsx
+grep -Fq 'EXPECTED_ROWS = 852' src/main/java/com/localcart/service/MendeleyReferenceDatasetImportService.java
+grep -Fq 'f64832743d4918c428aab31fb8a3681cd2dee89f3c5f305185ec0edfabe8f303' src/main/java/com/localcart/service/MendeleyReferenceDatasetImportService.java
+grep -Fq 'sha256' src/main/java/com/localcart/service/MendeleyReferenceDatasetImportService.java
+grep -Fq 'category' frontend/src/features/admin/MasterProductLibrary.tsx
+grep -Fq 'brand' frontend/src/features/admin/MasterProductLibrary.tsx
+grep -Fq 'sourceMetadataJson' frontend/src/features/admin/MasterProductLibrary.tsx
+grep -Fq 'NEEDS_REVIEW' frontend/src/features/admin/MasterProductLibrary.tsx
+grep -Fq 'Approve & publish' frontend/src/features/admin/MasterProductLibrary.tsx
+grep -Fq 'catalogueReviewStatus' frontend/src/features/shopkeeper/ShopkeeperDashboard.tsx
+grep -Fq 'NEEDS_REVIEW' src/main/java/com/localcart/repository/ProductRepository.java
+grep -Fq 'This product is hidden from the shared catalogue.' src/main/java/com/localcart/service/ShopInventoryService.java
 grep -Fq 'operations-bottom-nav--five' frontend/src/features/admin/AdminDashboard.tsx
 grep -Fq '/api/admin/catalogue/review-queue' PHASE5-ADMIN-CATALOGUE-COMPLETION.md
 
-echo "Phase 5 admin catalogue verification passed: admin-only bounded import, dry-run-first CSV intake, source checks and moderation workflow are present."
+echo "Phase 5 admin catalogue verification passed: admin-only bounded retail intake, checksum-pinned 852-row reference import, source provenance, moderation, and shared Admin/Shopkeeper library are present."
