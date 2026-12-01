@@ -1257,71 +1257,176 @@ export function ShopkeeperDashboard() {
                 </div>
 
                 {showAddInventory && (
-                  <form className="shopkeeper-form-panel" onSubmit={(event) => void addInventory(event)}>
-                    <div className="shopkeeper-form-panel__heading"><div><p className="shopkeeper-eyebrow">ADD TO THIS SHOP</p><h3>Put a product on the shelf</h3></div><button type="button" onClick={() => setShowAddInventory(false)} aria-label="Close add product form">×</button></div>
-                    {catalogueLoading ? <p role="status">Loading the product catalogue…</p> : (
-                      <>
-                        <div className="shopkeeper-catalogue-search">
-                          <label htmlFor="shopkeeper-catalogue-search-input">Find a product in the shared catalogue</label>
-                          <div>
-                            <input id="shopkeeper-catalogue-search-input" type="search" value={catalogueSearch}
-                              onChange={(event) => setCatalogueSearch(event.target.value)}
-                              onKeyDown={(event) => {
-                                if (event.key === 'Enter') {
-                                  event.preventDefault()
-                                  void loadCataloguePage(0, false, catalogueSearch)
-                                }
-                              }}
-                              placeholder="Search product, brand, pack size or barcode…" />
-                            <button type="button" className="shopkeeper-primary-button"
-                              disabled={catalogueLoading}
-                              onClick={() => void loadCataloguePage(0, false, catalogueSearch)}>
-                              {catalogueLoading ? 'Searching…' : 'Search'}
-                            </button>
-                          </div>
-                        </div>
-                        {addableProducts.length ? (
-                          <div className="shopkeeper-catalogue-picker" aria-label="Select a catalogue product">
-                            {addableProducts.slice(0, 48).map((product) => (
-                              <div className="shopkeeper-catalogue-choice-wrap" key={product.id}>
-                                <button type="button"
-                                  className={newProductId === String(product.id) ? 'shopkeeper-catalogue-choice is-selected' : 'shopkeeper-catalogue-choice'}
-                                  aria-pressed={newProductId === String(product.id)}
-                                  onClick={() => setNewProductId(String(product.id))}>
-                                  <span className="shopkeeper-catalogue-choice__copy">
-                                    <strong>{product.name}</strong>
-                                    <small>{[
-                                      product.brand || 'Brand not listed',
-                                      product.packSize || 'Pack size not listed',
-                                      product.category,
-                                      product.mrp ? 'MRP ' + formatShopkeeperRupees(product.mrp) : null,
-                                    ].filter(Boolean).join(' · ')}</small>
-                                  </span>
-                                  <span className="shopkeeper-catalogue-choice__select">{newProductId === String(product.id) ? 'Selected' : 'Select'}</span>
-                                </button>
-                              </div>
+                  <form className="shopkeeper-form-panel shopkeeper-master-picker" onSubmit={(event) => void addInventory(event)}>
+                    <div className="shopkeeper-form-panel__heading">
+                      <div>
+                        <p className="shopkeeper-eyebrow">SHARED MASTER CATALOGUE</p>
+                        <h3>Choose a product for this shop</h3>
+                        <p>Browse the common product library. You decide what this shop stocks, its selling price and opening quantity.</p>
+                      </div>
+                      <button type="button" onClick={() => setShowAddInventory(false)} aria-label="Close add product form">×</button>
+                    </div>
+                    <div className="shopkeeper-master-picker__layout">
+                      <aside className="shopkeeper-master-filters" aria-label="Master catalogue filters">
+                        <h4>Filters</h4>
+                        <label>
+                          Product or brand
+                          <input
+                            id="shopkeeper-catalogue-search-input"
+                            type="search"
+                            value={catalogueSearch}
+                            onChange={(event) => setCatalogueSearch(event.target.value)}
+                            onKeyDown={(event) => {
+                              if (event.key === 'Enter') {
+                                event.preventDefault()
+                                void loadCataloguePage(0, false, catalogueSearch)
+                              }
+                            }}
+                            placeholder="Search products…"
+                          />
+                        </label>
+                        <label>
+                          Category
+                          <select
+                            value={catalogueCategory}
+                            onChange={(event) => {
+                              const value = event.target.value
+                              setCatalogueCategory(value)
+                              void loadCataloguePage(0, false, catalogueSearch, value)
+                            }}
+                          >
+                            <option value="">All categories</option>
+                            {catalogueCategories.map((item) => (
+                              <option key={item.id} value={item.name}>{item.name}</option>
                             ))}
+                          </select>
+                        </label>
+                        <button
+                          type="button"
+                          className="shopkeeper-action-button"
+                          disabled={catalogueLoading}
+                          onClick={() => void loadCataloguePage(0, false, catalogueSearch)}
+                        >
+                          {catalogueLoading ? 'Searching…' : 'Apply filters'}
+                        </button>
+                        <button
+                          type="button"
+                          className="shopkeeper-text-button"
+                          onClick={() => {
+                            setCatalogueSearch('')
+                            setCatalogueCategory('')
+                            setNewProductId('')
+                            void loadCataloguePage(0, false, '', '')
+                          }}
+                        >
+                          Clear filters
+                        </button>
+                      </aside>
+
+                      <div className="shopkeeper-master-table-panel">
+                        <div className="shopkeeper-master-table-toolbar">
+                          <strong>Products ({catalogue.length ? catalogue.length.toLocaleString('en-IN') : '0'} loaded)</strong>
+                          <button
+                            type="button"
+                            className="shopkeeper-text-button"
+                            disabled={catalogueLoading}
+                            onClick={() => void loadCataloguePage(0, false, catalogueSearch)}
+                          >
+                            Refresh ↻
+                          </button>
+                        </div>
+                        {catalogue.length ? (
+                          <div className="shopkeeper-master-table-wrap">
+                            <table className="shopkeeper-master-table">
+                              <thead>
+                                <tr><th>Product</th><th>Category</th><th>Reference status</th><th>Action</th></tr>
+                              </thead>
+                              <tbody>
+                                {addableProducts.map((product) => {
+                                  const selected = newProductId === String(product.id)
+                                  const pendingReview = product.catalogueReviewStatus === 'NEEDS_REVIEW'
+                                  return (
+                                    <tr key={product.id} className={selected ? 'is-selected' : ''}>
+                                      <td>
+                                        <div className="shopkeeper-master-product">
+                                          <strong>{product.name}</strong>
+                                          <span>{product.brand || 'Brand not recorded'}</span>
+                                          <small>{product.packSize || 'Retail pack size not verified'}{product.barcode ? ' · GTIN ' + product.barcode : ''}</small>
+                                        </div>
+                                      </td>
+                                      <td>
+                                        <div className="shopkeeper-master-category">
+                                          <strong>{product.category || 'Unclassified'}</strong>
+                                          <span>{product.subcategory || 'No subcategory'}</span>
+                                        </div>
+                                      </td>
+                                      <td>
+                                        <span className={'shopkeeper-master-status' + (pendingReview ? ' is-pending' : '')}>
+                                          {pendingReview ? 'Reference · review required' : 'Verified catalogue'}
+                                        </span>
+                                      </td>
+                                      <td>
+                                        <button
+                                          type="button"
+                                          className={selected ? 'shopkeeper-master-select is-selected' : 'shopkeeper-master-select'}
+                                          aria-pressed={selected}
+                                          onClick={() => setNewProductId(String(product.id))}
+                                        >
+                                          {selected ? 'Selected' : 'Select'}
+                                        </button>
+                                      </td>
+                                    </tr>
+                                  )
+                                })}
+                              </tbody>
+                            </table>
                           </div>
+                        ) : catalogueLoading ? (
+                          <div className="shopkeeper-empty" role="status">Loading shared products…</div>
                         ) : (
-                          <p className="shopkeeper-muted">
-                            {catalogueSearch
-                              ? 'No unlisted products match that search. Try a brand, category or pack size.'
-                              : 'Every catalogue product is already listed in this shop.'}
-                          </p>
+                          <div className="shopkeeper-empty">
+                            <h3>{catalogueSearch || catalogueCategory ? 'No matching products' : 'The shared catalogue is empty'}</h3>
+                            <p>{catalogueSearch || catalogueCategory
+                              ? 'Try another name, brand or category.'
+                              : 'Ask the Apniko administrator to load the master product dataset.'}</p>
+                          </div>
                         )}
                         {catalogueHasMore && (
-                          <button type="button" className="shopkeeper-text-button" disabled={catalogueLoading}
-                            onClick={() => void loadCataloguePage(cataloguePage + 1, true, catalogueSearch)}>
-                            {catalogueLoading ? 'Loading…' : 'Load more catalogue products'}
-                          </button>
+                          <div className="shopkeeper-master-table-pagination">
+                            <span>Showing {catalogue.length} loaded products</span>
+                            <button
+                              type="button"
+                              className="shopkeeper-action-button"
+                              disabled={catalogueLoading}
+                              onClick={() => void loadCataloguePage(cataloguePage + 1, true, catalogueSearch)}
+                            >
+                              {catalogueLoading ? 'Loading…' : 'Load more products'}
+                            </button>
+                          </div>
                         )}
-                        <div className="shopkeeper-form-grid shopkeeper-form-grid--listing">
-                          <label>Price for this shop (₹)<input type="number" min="0" step="0.01" required value={newPrice} onChange={(event) => setNewPrice(event.target.value)} placeholder="e.g. 48" /></label>
-                          <label>Opening stock<input type="number" min="0" step="1" required value={newStock} onChange={(event) => setNewStock(event.target.value)} placeholder="e.g. 20" /></label>
+                      </div>
+                    </div>
+
+                    {(() => {
+                      const selectedProduct = catalogue.find((product) => String(product.id) === newProductId)
+                      return selectedProduct?.catalogueReviewStatus === 'NEEDS_REVIEW' ? (
+                        <div className="shopkeeper-reference-notice" role="note">
+                          <strong>Reference product — not yet customer-visible</strong>
+                          <p>You can record your shop's own price and stock now. This item stays out of customer search until an administrator verifies the retail barcode and actual pack size and approves it.</p>
                         </div>
-                      </>
-                    )}
-                    <div className="shopkeeper-form-actions"><button className="shopkeeper-primary-button" type="submit" disabled={busyKey === 'inventory-add' || catalogueLoading || addableProducts.length === 0}>{busyKey === 'inventory-add' ? 'Adding…' : 'Add to inventory'}</button><button type="button" className="shopkeeper-text-button" onClick={() => setShowAddInventory(false)}>Close</button></div>
+                      ) : null
+                    })()}
+
+                    <div className="shopkeeper-form-grid shopkeeper-form-grid--listing">
+                      <label>Price for this shop (₹)<input type="number" min="0" step="0.01" required value={newPrice} onChange={(event) => setNewPrice(event.target.value)} placeholder="e.g. 48" /></label>
+                      <label>Opening stock<input type="number" min="0" step="1" required value={newStock} onChange={(event) => setNewStock(event.target.value)} placeholder="e.g. 20" /></label>
+                    </div>
+                    <div className="shopkeeper-form-actions">
+                      <button className="shopkeeper-primary-button" type="submit" disabled={busyKey === 'inventory-add' || catalogueLoading || !newProductId}>
+                        {busyKey === 'inventory-add' ? 'Adding…' : 'Add to inventory'}
+                      </button>
+                      <button type="button" className="shopkeeper-text-button" onClick={() => setShowAddInventory(false)}>Close</button>
+                    </div>
                   </form>
                 )}
 
