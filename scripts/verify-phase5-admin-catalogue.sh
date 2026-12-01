@@ -63,7 +63,8 @@ grep -Fq 'sourceMetadataJson' frontend/src/features/admin/MasterProductLibrary.t
 grep -Fq 'NEEDS_REVIEW' frontend/src/features/admin/MasterProductLibrary.tsx
 grep -Fq 'Approve & publish' frontend/src/features/admin/MasterProductLibrary.tsx
 grep -Fq 'catalogueReviewStatus' frontend/src/features/shopkeeper/ShopkeeperDashboard.tsx
-grep -Fq 'NEEDS_REVIEW' src/main/java/com/localcart/repository/ProductRepository.java
+grep -Fq 'product.catalogueReviewStatus = :reviewStatus' src/main/java/com/localcart/repository/ProductRepository.java
+grep -Fq 'ProductCatalogueReviewStatus.NEEDS_REVIEW' src/main/java/com/localcart/service/ShopInventoryService.java
 grep -Fq 'This product is hidden from the shared catalogue.' src/main/java/com/localcart/service/ShopInventoryService.java
 grep -Fq 'operations-bottom-nav--five' frontend/src/features/admin/AdminDashboard.tsx
 grep -Fq '/api/admin/catalogue/review-queue' PHASE5-ADMIN-CATALOGUE-COMPLETION.md
