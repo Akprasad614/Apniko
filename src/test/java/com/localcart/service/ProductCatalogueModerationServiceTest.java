@@ -84,6 +84,37 @@ class ProductCatalogueModerationServiceTest {
     }
 
     @Test
+    void reviewQueueAppliesCategorySubcategoryAndBrandTogether() {
+        Product product = new Product();
+        product.setName("Hide and Seek");
+        product.setBrand("PARLE");
+        product.setCategory("BISCUIT");
+        product.setSubcategory("COOKIES");
+        product.setCatalogueReviewStatus(ProductCatalogueReviewStatus.NEEDS_REVIEW);
+        ReflectionTestUtils.setField(product, "id", 27L);
+        when(productRepository.searchCatalogueReviewQueue(
+                eq(ProductCatalogueReviewStatus.NEEDS_REVIEW),
+                eq("hide"), eq("BISCUIT"), eq("COOKIES"), eq("PARLE"), any()))
+                .thenReturn(new PageImpl<>(List.of(product), PageRequest.of(0, 25), 1));
+
+        var result = service.getReviewQueue(
+                "needs_review", " hide ", " BISCUIT ", " COOKIES ", " PARLE ", 0, 25);
+
+        assertEquals(1, result.getTotalElements());
+        assertEquals("COOKIES", result.getContent().get(0).subcategory());
+        verify(productRepository).searchCatalogueReviewQueue(
+                eq(ProductCatalogueReviewStatus.NEEDS_REVIEW),
+                eq("hide"), eq("BISCUIT"), eq("COOKIES"), eq("PARLE"), any());
+    }
+
+    @Test
+    void rejectsOversizedSubcategoryFilter() {
+        assertThrows(BadRequestException.class, () -> service.getReviewQueue(
+                "ALL", null, null, "x".repeat(101), null, 0, 20));
+        verifyNoInteractions(productRepository);
+    }
+
+    @Test
     void approvalStoresWhoReviewedTheProductAndMakesItVisible() {
         Product product = new Product();
         product.setName("Suhana Schezwan Chutney");
