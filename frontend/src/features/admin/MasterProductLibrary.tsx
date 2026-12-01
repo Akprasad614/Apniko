@@ -325,6 +325,7 @@ export function MasterProductLibrary({
           <p className="operations-eyebrow">REFERENCE DATASET · VERSION 1</p>
           <h3>Load the 852-row Indian packaged-food reference catalogue</h3>
           <p>Upload the original CSV once. The importer verifies its SHA-256 checksum, preserves all 25 source columns and attribution, and keeps every record in Needs review until its real retail barcode and pack size are verified.</p>
+          <p>This exact file contains 13 product categories, 198 subcategories and 264 distinct brand values. Original values are retained as supplied, including blank source fields and spelling.</p>
           <p className="master-library-import__license">Source: Mendeley Data · CC BY 4.0 · DOI 10.17632/rhswn9z9xr.1</p>
         </div>
         <div className="master-library-import__actions">
