@@ -4,6 +4,7 @@ import com.localcart.dto.ProductImportBatchRequest;
 import com.localcart.dto.ProductImportBatchResponse;
 import com.localcart.dto.MendeleyReferenceImportResponse;
 import com.localcart.service.ProductCatalogImportService;
+import com.localcart.service.MendeleyReferenceDatasetImportService;
 import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.MediaType;
