@@ -42,6 +42,7 @@ public class ShopInventoryController {
     public ResponseEntity<Page<ProductResponse>> searchAddableProducts(
             @PathVariable Long shopId,
             @RequestParam(required = false) String q,
+            @RequestParam(required = false) String category,
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "24") int size) {
         String email = SecurityUtils.getCurrentUserEmail();
@@ -49,7 +50,7 @@ public class ShopInventoryController {
             return ResponseEntity.status(401).build();
         }
         return ResponseEntity.ok(
-                inventoryService.searchAddableProducts(email, shopId, q, page, size)
+                inventoryService.searchAddableProducts(email, shopId, q, category, page, size)
         );
     }
 
