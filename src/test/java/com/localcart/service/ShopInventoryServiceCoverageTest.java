@@ -22,6 +22,9 @@ import com.localcart.repository.UserRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
 
 import java.util.List;
 import java.util.Optional;
@@ -48,6 +51,43 @@ class ShopInventoryServiceCoverageTest {
         userRepository = mock(UserRepository.class);
         service = new ShopInventoryService(inventoryRepository, movementRepository,
                 shopRepository, productRepository, userRepository);
+    }
+
+    @Test
+    void addableCatalogueSearchPassesSubcategoryAndBrandFiltersAndChecksShopOwnership() {
+        User owner = owner();
+        Shop shop = shop(1L, owner);
+        Product match = product(101L);
+        match.setBrand("PARLE");
+        match.setSubcategory("COOKIES");
+        match.setCatalogueReviewStatus(ProductCatalogueReviewStatus.NEEDS_REVIEW);
+        arrangeOwnerAndShop(owner, shop);
+        when(productRepository.findAddableProductsForShop(
+                eq(1L), eq("hide"), eq(ProductCatalogueReviewStatus.ACTIVE),
+                eq(ProductCatalogueReviewStatus.NEEDS_REVIEW), eq("BISCUIT"),
+                eq("COOKIES"), eq("PARLE"), any(Pageable.class)))
+                .thenReturn(new PageImpl<>(List.of(match), PageRequest.of(0, 24), 1));
+
+        var result = service.searchAddableProducts(
+                "owner@example.com", 1L, " hide ", " BISCUIT ", " COOKIES ", " PARLE ", 0, 24);
+
+        assertEquals(1, result.getTotalElements());
+        assertEquals("PARLE", result.getContent().get(0).getBrand());
+        verify(productRepository).findAddableProductsForShop(
+                eq(1L), eq("hide"), eq(ProductCatalogueReviewStatus.ACTIVE),
+                eq(ProductCatalogueReviewStatus.NEEDS_REVIEW), eq("BISCUIT"),
+                eq("COOKIES"), eq("PARLE"), any(Pageable.class));
+    }
+
+    @Test
+    void addableCatalogueSearchRejectsOversizedBrandFilter() {
+        User owner = owner();
+        Shop shop = shop(1L, owner);
+        arrangeOwnerAndShop(owner, shop);
+
+        assertThrows(BadRequestException.class, () -> service.searchAddableProducts(
+                "owner@example.com", 1L, null, null, null, "x".repeat(101), 0, 24));
+        verifyNoInteractions(productRepository);
     }
 
     @Test
