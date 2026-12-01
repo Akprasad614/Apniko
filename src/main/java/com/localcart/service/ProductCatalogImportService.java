@@ -401,7 +401,9 @@ public class ProductCatalogImportService {
         // Mendeley rows remain reference-only until an administrator verifies
         // a real retail GTIN and pack size against the physical package.
         boolean retailIdentityIncomplete = blank(product.getBarcode()) || blank(product.getPackSize());
-        if (mendeleyReferenceRow && retailIdentityIncomplete) {
+        if (product.getCatalogueReviewStatus() == ProductCatalogueReviewStatus.HIDDEN) {
+            // An explicit administrator hide decision is sticky across source refreshes.
+        } else if (mendeleyReferenceRow && retailIdentityIncomplete) {
             String reason = "Reference dataset row only: verified retail GTIN and pack size are not supplied. "
                     + "Complete the retail identity from an approved source before publishing.";
             if (item.sourceReviewReason() != null && !item.sourceReviewReason().isBlank()) {
