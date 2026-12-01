@@ -44,7 +44,7 @@ public class ProductCatalogueModerationService {
     @Transactional(readOnly = true)
     public Page<CatalogueReviewItemResponse> getReviewQueue(
             String requestedStatus, String requestedSearch,
-            String requestedCategory, String requestedBrand, int page, int size) {
+            String requestedCategory, String requestedSubcategory, String requestedBrand, int page, int size) {
         if (page < 0) {
             throw new BadRequestException("Page number cannot be negative");
         }
@@ -76,17 +76,22 @@ public class ProductCatalogueModerationService {
 
         String category = requestedCategory == null || requestedCategory.isBlank()
                 ? null : requestedCategory.trim();
+        String subcategory = requestedSubcategory == null || requestedSubcategory.isBlank()
+                ? null : requestedSubcategory.trim();
         String brand = requestedBrand == null || requestedBrand.isBlank()
                 ? null : requestedBrand.trim();
         if (category != null && category.length() > 80) {
             throw new BadRequestException("Category filter cannot exceed 80 characters");
+        }
+        if (subcategory != null && subcategory.length() > 100) {
+            throw new BadRequestException("Subcategory filter cannot exceed 100 characters");
         }
         if (brand != null && brand.length() > 100) {
             throw new BadRequestException("Brand filter cannot exceed 100 characters");
         }
 
         Page<Product> products = productRepository.searchCatalogueReviewQueue(
-                status, searchTerm, category, brand, pageable);
+                status, searchTerm, category, subcategory, brand, pageable);
         return products.map(this::toResponse);
     }
 
