@@ -110,7 +110,8 @@ public class ShopInventoryService {
 
     @Transactional(readOnly = true)
     public Page<ProductResponse> searchAddableProducts(
-            String email, Long shopId, String searchTerm, String category, int page, int size) {
+            String email, Long shopId, String searchTerm, String category,
+            String subcategory, String brand, int page, int size) {
         User owner = getShopkeeper(email);
         Shop shop = shopRepository.findById(shopId)
                 .orElseThrow(() -> new ResourceNotFoundException("Shop not found"));
@@ -127,14 +128,28 @@ public class ShopInventoryService {
                 ? null : searchTerm.trim();
         Pageable pageable = PageRequest.of(page, size,
                 Sort.by(Sort.Direction.ASC, "name").and(Sort.by(Sort.Direction.ASC, "id")));
+        if (term != null && term.length() > 100) {
+            throw new BadRequestException("Catalogue search cannot exceed 100 characters.");
+        }
         String normalizedCategory = category == null || category.isBlank()
                 ? null : category.trim();
+        String normalizedSubcategory = subcategory == null || subcategory.isBlank()
+                ? null : subcategory.trim();
+        String normalizedBrand = brand == null || brand.isBlank()
+                ? null : brand.trim();
         if (normalizedCategory != null && normalizedCategory.length() > 80) {
             throw new BadRequestException("Category filter cannot exceed 80 characters.");
         }
+        if (normalizedSubcategory != null && normalizedSubcategory.length() > 100) {
+            throw new BadRequestException("Subcategory filter cannot exceed 100 characters.");
+        }
+        if (normalizedBrand != null && normalizedBrand.length() > 100) {
+            throw new BadRequestException("Brand filter cannot exceed 100 characters.");
+        }
         return productRepository.findAddableProductsForShop(
                         shopId, term, ProductCatalogueReviewStatus.ACTIVE,
-                        ProductCatalogueReviewStatus.NEEDS_REVIEW, normalizedCategory, pageable)
+                        ProductCatalogueReviewStatus.NEEDS_REVIEW, normalizedCategory,
+                        normalizedSubcategory, normalizedBrand, pageable)
                 .map(ProductResponse::from);
     }
 
