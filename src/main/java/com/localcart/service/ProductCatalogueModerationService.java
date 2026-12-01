@@ -7,6 +7,8 @@ import com.localcart.entity.ProductCatalogueReviewStatus;
 import com.localcart.exception.BadRequestException;
 import com.localcart.exception.ResourceNotFoundException;
 import com.localcart.repository.ProductRepository;
+import com.localcart.repository.ProductCatalogueSourceRecordRepository;
+import com.localcart.entity.ProductCatalogueSourceRecord;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
@@ -24,14 +26,19 @@ public class ProductCatalogueModerationService {
     private static final int MAX_PAGE_SIZE = 100;
 
     private final ProductRepository productRepository;
+    private final ProductCatalogueSourceRecordRepository sourceRecordRepository;
 
-    public ProductCatalogueModerationService(ProductRepository productRepository) {
+    public ProductCatalogueModerationService(
+            ProductRepository productRepository,
+            ProductCatalogueSourceRecordRepository sourceRecordRepository) {
         this.productRepository = productRepository;
+        this.sourceRecordRepository = sourceRecordRepository;
     }
 
     @Transactional(readOnly = true)
     public Page<CatalogueReviewItemResponse> getReviewQueue(
-            String requestedStatus, String requestedSearch, int page, int size) {
+            String requestedStatus, String requestedSearch,
+            String requestedCategory, String requestedBrand, int page, int size) {
         if (page < 0) {
             throw new BadRequestException("Page number cannot be negative");
         }
@@ -61,8 +68,19 @@ public class ProductCatalogueModerationService {
             throw new BadRequestException("Search term cannot exceed 100 characters");
         }
 
+        String category = requestedCategory == null || requestedCategory.isBlank()
+                ? null : requestedCategory.trim();
+        String brand = requestedBrand == null || requestedBrand.isBlank()
+                ? null : requestedBrand.trim();
+        if (category != null && category.length() > 80) {
+            throw new BadRequestException("Category filter cannot exceed 80 characters");
+        }
+        if (brand != null && brand.length() > 100) {
+            throw new BadRequestException("Brand filter cannot exceed 100 characters");
+        }
+
         Page<Product> products = productRepository.searchCatalogueReviewQueue(
-                status, searchTerm, pageable);
+                status, searchTerm, category, brand, pageable);
         return products.map(this::toResponse);
     }
 
@@ -111,6 +129,8 @@ public class ProductCatalogueModerationService {
     }
 
     private CatalogueReviewItemResponse toResponse(Product product) {
+        ProductCatalogueSourceRecord source = sourceRecordRepository
+                .findFirstByProduct_IdOrderByImportedAtDesc(product.getId()).orElse(null);
         return new CatalogueReviewItemResponse(
                 product.getId(),
                 product.getName(),
@@ -124,7 +144,12 @@ public class ProductCatalogueModerationService {
                 product.getCatalogueReviewReason(),
                 product.getCatalogueImportedAt(),
                 product.getCatalogueReviewedAt(),
-                product.getCatalogueReviewedBy()
+                product.getCatalogueReviewedBy(),
+                source == null ? null : source.getSourceRecordId(),
+                source == null ? null : source.getSourceUrl(),
+                source == null ? null : source.getSourceLicense(),
+                source == null ? null : source.getAttribution(),
+                source == null ? null : source.getSourceMetadataJson()
         );
     }
 }
