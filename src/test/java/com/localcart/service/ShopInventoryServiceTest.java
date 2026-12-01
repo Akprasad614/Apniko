@@ -1,9 +1,11 @@
 package com.localcart.service;
 
 import com.localcart.dto.InventoryResponse;
+import com.localcart.dto.AddInventoryRequest;
 import com.localcart.dto.RestockInventoryRequest;
 import com.localcart.entity.InventoryMovement;
 import com.localcart.entity.Product;
+import com.localcart.entity.ProductCatalogueReviewStatus;
 import com.localcart.entity.Role;
 import com.localcart.entity.Shop;
 import com.localcart.entity.ShopInventory;
@@ -130,6 +132,63 @@ class ShopInventoryServiceTest {
         assertEquals(4, response.get(0).getStockQuantity());
         assertEquals(5, response.get(0).getLowStockThreshold());
         assertTrue(response.get(0).isLowStock());
+    }
+
+    @Test
+    void shopkeeperCanStageReferenceProductButItRemainsMarkedForAdminReview() {
+        User owner = user(12L, "owner@example.com");
+        Shop shop = shop(1L, owner);
+        Product product = mock(Product.class);
+        when(product.getId()).thenReturn(101L);
+        when(product.getName()).thenReturn("Reference chips");
+        when(product.getCategory()).thenReturn("Snacks");
+        when(product.getCatalogueReviewStatus()).thenReturn(ProductCatalogueReviewStatus.NEEDS_REVIEW);
+        arrangeOwnerAndShop(owner, shop);
+        when(productRepository.findById(101L)).thenReturn(Optional.of(product));
+        when(inventoryRepository.findByShopIdAndProductId(1L, 101L)).thenReturn(Optional.empty());
+        when(inventoryRepository.save(any(ShopInventory.class)))
+                .thenAnswer(invocation -> invocation.getArgument(0));
+
+        AddInventoryRequest request = new AddInventoryRequest();
+        request.setProductId(101L);
+        request.setPrice(42.50);
+        request.setStockQuantity(12);
+
+        InventoryResponse response = inventoryService.addInventory(
+                "owner@example.com", 1L, request);
+
+        assertEquals("NEEDS_REVIEW", response.getCatalogueReviewStatus());
+        assertEquals(42.50, response.getPrice());
+        assertEquals(12, response.getStockQuantity());
+        assertTrue(response.isAvailable());
+        verify(inventoryRepository).save(argThat(item ->
+                item.getShop().getId().equals(1L)
+                        && item.getProduct().getId().equals(101L)
+                        && item.getPrice() == 42.50
+                        && item.getStockQuantity() == 12));
+        verify(movementRepository).save(argThat(movement ->
+                movement.getMovementType() == com.localcart.entity.InventoryMovementType.INITIAL_STOCK
+                        && movement.getNewQuantity() == 12));
+    }
+
+    @Test
+    void shopkeeperCannotAddHiddenReferenceProductToInventory() {
+        User owner = user(12L, "owner@example.com");
+        Shop shop = shop(1L, owner);
+        Product product = mock(Product.class);
+        when(product.getCatalogueReviewStatus()).thenReturn(ProductCatalogueReviewStatus.HIDDEN);
+        arrangeOwnerAndShop(owner, shop);
+        when(productRepository.findById(101L)).thenReturn(Optional.of(product));
+
+        AddInventoryRequest request = new AddInventoryRequest();
+        request.setProductId(101L);
+        request.setPrice(42.50);
+        request.setStockQuantity(12);
+
+        assertThrows(BadRequestException.class,
+                () -> inventoryService.addInventory("owner@example.com", 1L, request));
+        verify(inventoryRepository, never()).save(any(ShopInventory.class));
+        verify(movementRepository, never()).save(any(InventoryMovement.class));
     }
 
     private void arrangeOwnerAndShop(User owner, Shop shop) {
