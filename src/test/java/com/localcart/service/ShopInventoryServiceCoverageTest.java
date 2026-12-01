@@ -80,11 +80,39 @@ class ShopInventoryServiceCoverageTest {
     }
 
     @Test
-    void addInventoryRejectsCatalogueProductAwaitingModeration() {
+    void addInventoryAllowsReferenceProductButKeepsItPendingAdminApproval() {
+        User owner = owner();
+        Shop shop = shop(1L, owner);
+        Product referenceProduct = product(101L);
+        referenceProduct.setCatalogueReviewStatus(ProductCatalogueReviewStatus.NEEDS_REVIEW);
+        arrangeOwnerAndShop(owner, shop);
+        when(productRepository.findById(101L)).thenReturn(Optional.of(referenceProduct));
+        when(inventoryRepository.findByShopIdAndProductId(1L, 101L))
+                .thenReturn(Optional.empty());
+        when(inventoryRepository.save(any(ShopInventory.class)))
+                .thenAnswer(invocation -> invocation.getArgument(0));
+
+        AddInventoryRequest request = new AddInventoryRequest();
+        request.setProductId(101L);
+        request.setPrice(35.50);
+        request.setStockQuantity(5);
+
+        var response = service.addInventory("owner@example.com", 1L, request);
+
+        assertEquals("NEEDS_REVIEW", response.getCatalogueReviewStatus());
+        assertEquals(35.50, response.getPrice());
+        assertEquals(5, response.getStockQuantity());
+        assertTrue(response.isAvailable());
+        verify(inventoryRepository).save(any(ShopInventory.class));
+        verify(movementRepository).save(any(InventoryMovement.class));
+    }
+
+    @Test
+    void addInventoryStillRejectsHiddenCatalogueProduct() {
         User owner = owner();
         Shop shop = shop(1L, owner);
         Product hiddenProduct = product(101L);
-        hiddenProduct.setCatalogueReviewStatus(ProductCatalogueReviewStatus.NEEDS_REVIEW);
+        hiddenProduct.setCatalogueReviewStatus(ProductCatalogueReviewStatus.HIDDEN);
         arrangeOwnerAndShop(owner, shop);
         when(productRepository.findById(101L)).thenReturn(Optional.of(hiddenProduct));
 
