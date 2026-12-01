@@ -70,8 +70,8 @@ public class ShopInventoryService {
         Product product = productRepository.findById(request.getProductId())
                 .orElseThrow(() -> new ResourceNotFoundException("Product not found"));
 
-        if (!product.isVisibleToCustomers()) {
-            throw new BadRequestException("This product is not approved for shop listings");
+        if (product.getCatalogueReviewStatus() == ProductCatalogueReviewStatus.HIDDEN) {
+            throw new BadRequestException("This product is hidden from the shared catalogue.");
         }
 
         if (request.getPrice() < 0 || request.getStockQuantity() < 0) {
@@ -110,7 +110,7 @@ public class ShopInventoryService {
 
     @Transactional(readOnly = true)
     public Page<ProductResponse> searchAddableProducts(
-            String email, Long shopId, String searchTerm, int page, int size) {
+            String email, Long shopId, String searchTerm, String category, int page, int size) {
         User owner = getShopkeeper(email);
         Shop shop = shopRepository.findById(shopId)
                 .orElseThrow(() -> new ResourceNotFoundException("Shop not found"));
@@ -127,8 +127,14 @@ public class ShopInventoryService {
                 ? null : searchTerm.trim();
         Pageable pageable = PageRequest.of(page, size,
                 Sort.by(Sort.Direction.ASC, "name").and(Sort.by(Sort.Direction.ASC, "id")));
+        String normalizedCategory = category == null || category.isBlank()
+                ? null : category.trim();
+        if (normalizedCategory != null && normalizedCategory.length() > 80) {
+            throw new BadRequestException("Category filter cannot exceed 80 characters.");
+        }
         return productRepository.findAddableProductsForShop(
-                        shopId, term, ProductCatalogueReviewStatus.ACTIVE, pageable)
+                        shopId, term, ProductCatalogueReviewStatus.ACTIVE,
+                        ProductCatalogueReviewStatus.NEEDS_REVIEW, normalizedCategory, pageable)
                 .map(ProductResponse::from);
     }
 
@@ -293,6 +299,8 @@ public class ShopInventoryService {
         response.setBarcode(inventory.getProduct().getBarcode());
         response.setPackSize(inventory.getProduct().getPackSize());
         response.setMrp(inventory.getProduct().getMrp());
+        response.setCatalogueReviewStatus(inventory.getProduct().getCatalogueReviewStatus() == null
+                ? "ACTIVE" : inventory.getProduct().getCatalogueReviewStatus().name());
         response.setPrice(inventory.getPrice());
         response.setStockQuantity(inventory.getStockQuantity());
         response.setAvailable(inventory.isAvailable());
