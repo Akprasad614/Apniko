@@ -1,9 +1,12 @@
 package com.localcart.service;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.localcart.dto.MendeleyReferenceImportResponse;
+import com.localcart.dto.MendeleyReferenceImportPreviewResponse;
 import com.localcart.dto.ProductImportBatchRequest;
+import com.localcart.dto.ProductImportBatchPreviewResponse;
 import com.localcart.dto.ProductImportBatchResponse;
 import com.localcart.dto.ProductImportItem;
 import com.localcart.exception.BadRequestException;
@@ -243,8 +246,12 @@ public class MendeleyReferenceDatasetImportService {
         int rowsWithQualityWarnings = 0;
         for (ProductImportItem product : products) {
             try {
-                List<String> rowWarnings = objectMapper.readTree(product.sourceMetadataJson())
-                        .path("qualityWarnings").isArray() ? java.util.stream.StreamSupport.stream(\n                        objectMapper.readTree(product.sourceMetadataJson()).path("qualityWarnings").spliterator(), false)\n                        .map(JsonNode::asText).toList() : List.<String>of();
+                JsonNode metadata = objectMapper.readTree(product.sourceMetadataJson());
+                JsonNode qualityWarnings = metadata.path("qualityWarnings");
+                List<String> rowWarnings = new ArrayList<>();
+                if (qualityWarnings.isArray()) {
+                    qualityWarnings.forEach(value -> rowWarnings.add(value.asText()));
+                }
                 if (!rowWarnings.isEmpty()) {
                     rowsWithQualityWarnings++;
                     if (warningDetails.size() < 100) {
