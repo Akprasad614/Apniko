@@ -29,9 +29,9 @@ The licence and attribution metadata do not grant rights to product packaging ph
 ## Admin workflow
 
 1. Open Admin → Catalogue → Master product library.
-2. Upload the original `packaged_foods_india.csv` file through the reference dataset importer.
-3. The importer validates the exact file checksum, header order, row count, required source fields and source-row identifiers before writing records.
-4. Rows are imported in idempotent batches and retain their original source values and attribution.
+2. Upload the original `packaged_foods_india.csv` file and run the read-only preflight preview.
+3. The preflight validates the exact file checksum, header order, row count, source-row identity, metadata and all row-level importer rules. It reports category/subcategory/brand counts and source-quality warnings without writing to the database.
+4. Import is enabled only when all 852 rows pass preflight. The import then writes idempotent batches and retains original source values and attribution.
 5. All imported records start in `NEEDS_REVIEW`. Import does not publish or activate products.
 6. Browse by category and subcategory, search names and brands, inspect raw source data, and review status.
 7. Record an independently verified retail GTIN/barcode and actual retail pack size. The barcode must pass GTIN check-digit validation and cannot already belong to another product.
@@ -57,6 +57,7 @@ The licence and attribution metadata do not grant rights to product packaging ph
 ## API contracts used by the workspace
 
 - Admin review queue: `GET /api/admin/catalogue/review-queue` with `q`, `category`, `subcategory`, `brand`, `status`, `page` and `size`.
+- Admin reference preflight (read-only): `POST /api/admin/catalogue/preview-mendeley-reference` (multipart file field: `file`).
 - Admin reference import: `POST /api/admin/catalogue/import-mendeley-reference` (multipart file field: `file`).
 - Admin retail identity verification: `PATCH /api/admin/catalogue/products/{id}/retail-identity`.
 - Admin approval/hide/requeue: `PATCH /api/admin/catalogue/products/{id}/review`.

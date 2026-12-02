@@ -1,9 +1,12 @@
 package com.localcart.service;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.localcart.dto.MendeleyReferenceImportResponse;
+import com.localcart.dto.MendeleyReferenceImportPreviewResponse;
 import com.localcart.dto.ProductImportBatchRequest;
+import com.localcart.dto.ProductImportBatchPreviewResponse;
 import com.localcart.dto.ProductImportBatchResponse;
 import com.localcart.dto.ProductImportItem;
 import com.localcart.exception.BadRequestException;
@@ -69,7 +72,86 @@ public class MendeleyReferenceDatasetImportService {
         this.objectMapper = objectMapper;
     }
 
+
+    public MendeleyReferenceImportPreviewResponse previewReferenceDataset(MultipartFile file) {
+        PreparedDataset dataset = prepareReferenceDataset(file);
+        int validRows = 0;
+        int rejectedRows = 0;
+        List<String> errors = new ArrayList<>();
+
+        for (int start = 0; start < dataset.products().size(); start += BATCH_SIZE) {
+            List<ProductImportItem> batch = dataset.products().subList(
+                    start, Math.min(start + BATCH_SIZE, dataset.products().size()));
+            ProductImportBatchPreviewResponse result = catalogImportService.previewBatch(
+                    batchRequest(batch));
+            validRows += result.validRows();
+            rejectedRows += result.rejectedRows();
+            for (String error : result.errors()) {
+                if (errors.size() < 100) {
+                    errors.add(offsetRowNumber(error, start));
+                }
+            }
+        }
+
+        return new MendeleyReferenceImportPreviewResponse(
+                SOURCE_NAME,
+                dataset.sha256(),
+                dataset.products().size(),
+                dataset.categories(),
+                dataset.subcategories(),
+                dataset.brands(),
+                validRows,
+                rejectedRows,
+                dataset.rowsWithQualityWarnings(),
+                dataset.warnings(),
+                List.copyOf(errors));
+    }
+
     public MendeleyReferenceImportResponse importReferenceDataset(MultipartFile file) {
+        PreparedDataset dataset = prepareReferenceDataset(file);
+        int inserted = 0;
+        int updated = 0;
+        int unchanged = 0;
+        int rejected = 0;
+        List<String> errors = new ArrayList<>();
+
+        for (int start = 0; start < dataset.products().size(); start += BATCH_SIZE) {
+            List<ProductImportItem> batch = dataset.products().subList(
+                    start, Math.min(start + BATCH_SIZE, dataset.products().size()));
+            ProductImportBatchResponse result = catalogImportService.importBatch(batchRequest(batch));
+            inserted += result.inserted();
+            updated += result.updated();
+            unchanged += result.unchanged();
+            rejected += result.rejected();
+            for (String error : result.errors()) {
+                if (errors.size() < 100) {
+                    errors.add(error);
+                }
+            }
+        }
+
+        return new MendeleyReferenceImportResponse(
+                SOURCE_NAME, dataset.sha256(), EXPECTED_ROWS, inserted, updated, unchanged,
+                rejected, true, List.copyOf(errors));
+    }
+
+    private String offsetRowNumber(String error, int offset) {
+        java.util.regex.Matcher matcher = java.util.regex.Pattern
+                .compile("^Row ([0-9]+):(.*)$")
+                .matcher(error);
+        if (!matcher.matches()) {
+            return error;
+        }
+        return "Row " + (offset + Integer.parseInt(matcher.group(1))) + ":" + matcher.group(2);
+    }
+
+    private ProductImportBatchRequest batchRequest(List<ProductImportItem> batch) {
+        return new ProductImportBatchRequest(
+                SOURCE_NAME, SOURCE_URL, SOURCE_LICENSE, ATTRIBUTION,
+                true, true, DOI, List.copyOf(batch));
+    }
+
+    private PreparedDataset prepareReferenceDataset(MultipartFile file) {
         if (file == null || file.isEmpty()) {
             throw new BadRequestException("Choose the original Mendeley CSV file first.");
         }
@@ -160,32 +242,49 @@ public class MendeleyReferenceDatasetImportService {
             ));
         }
 
-        int inserted = 0;
-        int updated = 0;
-        int unchanged = 0;
-        int rejected = 0;
-        List<String> errors = new ArrayList<>();
-        for (int start = 0; start < products.size(); start += BATCH_SIZE) {
-            List<ProductImportItem> batch = products.subList(
-                    start, Math.min(start + BATCH_SIZE, products.size()));
-            ProductImportBatchResponse result = catalogImportService.importBatch(
-                    new ProductImportBatchRequest(
-                            SOURCE_NAME, SOURCE_URL, SOURCE_LICENSE, ATTRIBUTION,
-                            true, true, DOI, List.copyOf(batch)));
-            inserted += result.inserted();
-            updated += result.updated();
-            unchanged += result.unchanged();
-            rejected += result.rejected();
-            for (String error : result.errors()) {
-                if (errors.size() < 100) {
-                    errors.add(error);
+        Set<String> categories = new HashSet<>();
+        Set<String> subcategories = new HashSet<>();
+        Set<String> brands = new HashSet<>();
+        for (Map<String, String> row : rows) {
+            categories.add(row.get("Category"));
+            subcategories.add(row.get("Sub_Category"));
+            brands.add(row.get("Brand_Name"));
+        }
+
+        List<String> warningDetails = new ArrayList<>();
+        int rowsWithQualityWarnings = 0;
+        for (ProductImportItem product : products) {
+            try {
+                JsonNode metadata = objectMapper.readTree(product.sourceMetadataJson());
+                JsonNode qualityWarnings = metadata.path("qualityWarnings");
+                List<String> rowWarnings = new ArrayList<>();
+                if (qualityWarnings.isArray()) {
+                    qualityWarnings.forEach(value -> rowWarnings.add(value.asText()));
                 }
+                if (!rowWarnings.isEmpty()) {
+                    rowsWithQualityWarnings++;
+                    if (warningDetails.size() < 100) {
+                        warningDetails.add(product.sourceRecordId() + ": " + String.join("; ", rowWarnings));
+                    }
+                }
+            } catch (JsonProcessingException exception) {
+                throw new IllegalStateException("Could not inspect prepared source warnings.", exception);
             }
         }
 
-        return new MendeleyReferenceImportResponse(
-                SOURCE_NAME, sha256, EXPECTED_ROWS, inserted, updated, unchanged,
-                rejected, true, List.copyOf(errors));
+        return new PreparedDataset(
+                sha256, List.copyOf(products), categories.size(), subcategories.size(), brands.size(),
+                rowsWithQualityWarnings, List.copyOf(warningDetails));
+    }
+
+    private record PreparedDataset(
+            String sha256,
+            List<ProductImportItem> products,
+            int categories,
+            int subcategories,
+            int brands,
+            int rowsWithQualityWarnings,
+            List<String> warnings) {
     }
 
     private String sourceMetadata(

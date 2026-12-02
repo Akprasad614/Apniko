@@ -5,6 +5,7 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.localcart.dto.ProductImportBatchRequest;
 import com.localcart.dto.ProductImportBatchResponse;
+import com.localcart.dto.ProductImportBatchPreviewResponse;
 import com.localcart.dto.ProductImportItem;
 import com.localcart.entity.Product;
 import com.localcart.entity.ProductCatalogueSourceRecord;
@@ -148,6 +149,32 @@ public class ProductCatalogImportService {
                 request.products().size(), inserted, updated, unchanged, errors.size(),
                 List.copyOf(errors.subList(0, Math.min(errors.size(), 100)))
         );
+    }
+
+
+    /**
+     * Validates an import batch without writing products, categories or source records.
+     * The same source and row validators are used by importBatch().
+     */
+    public ProductImportBatchPreviewResponse previewBatch(ProductImportBatchRequest request) {
+        validateSource(request);
+        boolean mendeleySource = MENDELEY_SOURCE.equals(request.sourceName().trim());
+        int valid = 0;
+        List<String> errors = new ArrayList<>();
+
+        for (int index = 0; index < request.products().size(); index++) {
+            try {
+                validateItem(request.products().get(index), mendeleySource);
+                valid++;
+            } catch (IllegalArgumentException | IllegalStateException exception) {
+                LOGGER.warn("Rejected catalogue preview row {}: {}", index + 1, exception.getMessage());
+                errors.add("Row " + (index + 1) + ": " + exception.getMessage());
+            }
+        }
+
+        return new ProductImportBatchPreviewResponse(
+                request.products().size(), valid, errors.size(),
+                List.copyOf(errors.subList(0, Math.min(errors.size(), 100))));
     }
 
     private void validateSource(ProductImportBatchRequest request) {

@@ -3,6 +3,7 @@ package com.localcart.controller;
 import com.localcart.dto.ProductImportBatchRequest;
 import com.localcart.dto.ProductImportBatchResponse;
 import com.localcart.dto.MendeleyReferenceImportResponse;
+import com.localcart.dto.MendeleyReferenceImportPreviewResponse;
 import com.localcart.service.ProductCatalogImportService;
 import com.localcart.service.MendeleyReferenceDatasetImportService;
 import jakarta.validation.Valid;
@@ -25,6 +26,12 @@ public class ProductCatalogImportController {
             MendeleyReferenceDatasetImportService referenceImportService) {
         this.importService = importService;
         this.referenceImportService = referenceImportService;
+    }
+
+    @PostMapping(value = "/preview-mendeley-reference", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    public ResponseEntity<MendeleyReferenceImportPreviewResponse> previewMendeleyReference(
+            @RequestParam("file") MultipartFile file) {
+        return ResponseEntity.ok(referenceImportService.previewReferenceDataset(file));
     }
 
     @PostMapping(value = "/import-mendeley-reference", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)

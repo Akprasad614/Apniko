@@ -3,6 +3,7 @@ package com.localcart.service;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.localcart.dto.ProductImportBatchRequest;
 import com.localcart.dto.ProductImportBatchResponse;
+import com.localcart.dto.ProductImportBatchPreviewResponse;
 import com.localcart.dto.ProductImportItem;
 import com.localcart.entity.Product;
 import com.localcart.entity.ProductCatalogueReviewStatus;
@@ -97,6 +98,18 @@ class ProductCatalogImportServiceTest {
                         && Boolean.TRUE.equals(source.getCommercialUsePermitted())
                         && source.getPermissionReference().equals(DOI)
                         && source.getProduct().getId().equals(44L)));
+    }
+
+    @Test
+    void previewsMendeleyRowsUsingImportValidationWithoutWritingToTheDatabase() {
+        ProductImportBatchPreviewResponse response = service.previewBatch(
+                batch(item("mendeley-ipf-2026-v1:0001")));
+
+        assertEquals(1, response.receivedRows());
+        assertEquals(1, response.validRows());
+        assertEquals(0, response.rejectedRows());
+        assertTrue(response.errors().isEmpty());
+        verifyNoInteractions(productRepository, categoryRepository, sourceRecordRepository);
     }
 
     @Test

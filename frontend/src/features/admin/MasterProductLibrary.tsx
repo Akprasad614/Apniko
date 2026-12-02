@@ -48,6 +48,20 @@ interface ImportResult {
   errors: string[]
 }
 
+interface ImportPreviewResult {
+  sourceName: string
+  sourceSha256: string
+  sourceRows: number
+  categories: number
+  subcategories: number
+  distinctBrands: number
+  validRows: number
+  rejectedRows: number
+  rowsWithQualityWarnings: number
+  warnings: string[]
+  errors: string[]
+}
+
 interface CategoryOption {
   id: number
   name: string
@@ -114,6 +128,9 @@ export function MasterProductLibrary({
   const [busyId, setBusyId] = useState<number | null>(null)
   const [hideReasons, setHideReasons] = useState<Record<number, string>>({})
   const [file, setFile] = useState<File | null>(null)
+  const [previewing, setPreviewing] = useState(false)
+  const [previewResult, setPreviewResult] = useState<ImportPreviewResult | null>(null)
+  const [previewedFile, setPreviewedFile] = useState<File | null>(null)
   const [importing, setImporting] = useState(false)
   const [importSummary, setImportSummary] = useState<ImportResult | null>(null)
 
@@ -170,13 +187,54 @@ export function MasterProductLibrary({
   function selectFile(event: ChangeEvent<HTMLInputElement>) {
     const selected = event.target.files?.[0] ?? null
     setFile(selected)
+    setPreviewResult(null)
+    setPreviewedFile(null)
     setImportSummary(null)
     setError('')
+    setNotice('')
+  }
+
+  async function previewReferenceDataset() {
+    if (!file) {
+      setError('Choose the original packaged_foods_india.csv file first.')
+      return
+    }
+    const body = new FormData()
+    body.append('file', file)
+    setPreviewing(true)
+    setError('')
+    setNotice('')
+    setPreviewResult(null)
+    setPreviewedFile(null)
+    try {
+      const preview = await apiRequest<ImportPreviewResult>(
+        '/api/admin/catalogue/preview-mendeley-reference',
+        { method: 'POST', body },
+        token,
+      )
+      setPreviewResult(preview)
+      setPreviewedFile(file)
+      if (preview.rejectedRows === 0 && preview.validRows === preview.sourceRows) {
+        setNotice('Preflight passed: all ' + preview.validRows + ' source rows passed validation. No catalogue records were changed.')
+      } else {
+        setNotice('Preflight found ' + preview.rejectedRows + ' rejected row(s). Resolve these before importing. No catalogue records were changed.')
+      }
+    } catch (previewError) {
+      setError(messageFor(previewError))
+    } finally {
+      setPreviewing(false)
+    }
   }
 
   async function importReferenceDataset() {
     if (!file) {
       setError('Choose the original packaged_foods_india.csv file first.')
+      return
+    }
+    if (previewedFile !== file || !previewResult
+      || previewResult.rejectedRows !== 0
+      || previewResult.validRows !== previewResult.sourceRows) {
+      setError('Run a successful preflight on this exact file before importing it.')
       return
     }
     const body = new FormData()
@@ -198,6 +256,8 @@ export function MasterProductLibrary({
         + imported.rejected + ' rejected.',
       )
       setFile(null)
+      setPreviewResult(null)
+      setPreviewedFile(null)
       setStatus('ALL')
       setCategory('')
       setBrand('')
@@ -324,21 +384,50 @@ export function MasterProductLibrary({
         <div className="master-library-import__copy">
           <p className="operations-eyebrow">REFERENCE DATASET · VERSION 1</p>
           <h3>Load the 852-row Indian packaged-food reference catalogue</h3>
-          <p>Upload the original CSV once. The importer verifies its SHA-256 checksum, preserves all 25 source columns and attribution, and keeps every record in Needs review until its real retail barcode and pack size are verified.</p>
-          <p>This exact file contains 13 product categories, 198 subcategories and 264 distinct brand values. Original values are retained as supplied, including blank source fields and spelling.</p>
+          <p>Upload the original CSV. First run a read-only preflight that checks its SHA-256 checksum, all 25 source columns, row identity and row-level import validation. The preflight writes nothing to the catalogue.</p>
+          <p>This exact file contains 13 product categories, 198 subcategories and 264 distinct brand values. Original values and attribution are retained. Quality warnings remain visible for administrator review.</p>
           <p className="master-library-import__license">Source: Mendeley Data · CC BY 4.0 · DOI 10.17632/rhswn9z9xr.1</p>
         </div>
         <div className="master-library-import__actions">
           <label className="master-library-file">
             <span>Choose packaged_foods_india.csv</span>
-            <input type="file" accept=".csv,text/csv" onChange={selectFile} disabled={importing} />
+            <input type="file" accept=".csv,text/csv" onChange={selectFile} disabled={importing || previewing} />
           </label>
-          <button type="button" className="operations-button" onClick={() => void importReferenceDataset()} disabled={!file || importing}>
+          <button type="button" className="operations-button operations-button--secondary" onClick={() => void previewReferenceDataset()} disabled={!file || importing || previewing}>
+            {previewing ? 'Checking source file…' : 'Preview import (no writes)'}
+          </button>
+          <button type="button" className="operations-button" onClick={() => void importReferenceDataset()} disabled={!file || importing || previewing || previewedFile !== file || !previewResult || previewResult.rejectedRows !== 0 || previewResult.validRows !== previewResult.sourceRows}>
             {importing ? 'Importing reference rows…' : 'Import 852 reference products'}
           </button>
           {file && <small>{file.name} · {(file.size / 1024).toFixed(0)} KB</small>}
+          {previewedFile === file && previewResult && previewResult.rejectedRows === 0 && previewResult.validRows === previewResult.sourceRows
+            ? <small>Preflight passed for this exact selected file. The import action is now enabled.</small>
+            : <small>Import is locked until this selected file passes preflight with zero rejected rows.</small>}
         </div>
       </article>
+
+      {previewResult && previewedFile === file && (
+        <div className="master-library-import-preview" role="status">
+          <strong>Read-only preflight: {previewResult.validRows} / {previewResult.sourceRows} rows valid</strong>
+          <span>{previewResult.categories} categories · {previewResult.subcategories} subcategories · {previewResult.distinctBrands} distinct brands</span>
+          <span>SHA-256: <code>{previewResult.sourceSha256}</code></span>
+          <span>{previewResult.rowsWithQualityWarnings} row(s) have source-quality warnings. They remain in Needs review after import.</span>
+          {previewResult.warnings.length > 0 && (
+            <details>
+              <summary>Review source-quality warnings ({previewResult.rowsWithQualityWarnings} rows)</summary>
+              <ul>{previewResult.warnings.map((item, index) => <li key={index}>{item}</li>)}</ul>
+            </details>
+          )}
+          {previewResult.rejectedRows > 0 && (
+            <details open>
+              <summary>Preflight rejected rows ({previewResult.rejectedRows}) — import is blocked</summary>
+              <ul>{previewResult.errors.map((item, index) => <li key={index}>{item}</li>)}</ul>
+            </details>
+          )}
+          {previewResult.rejectedRows === 0 && previewResult.validRows === previewResult.sourceRows
+            && <small>No database writes occurred during this preview. Confirm source rights and the warnings above before importing.</small>}
+        </div>
+      )}
 
       {importSummary && (
         <div className="master-library-import-result" role="status">

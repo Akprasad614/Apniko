@@ -15,11 +15,11 @@ Retain source owner, source name and URL, retrieval date, exact source version/f
 ## Controlled import
 
 1. Preserve the original source and hash it.
-2. Run the supported importer in dry-run mode.
-3. Review duplicates, mismatched variants, row-level rejects, provenance and unsupported claims.
+2. Run the Admin reference import preflight. It checks the pinned file hash, schema, row identifiers and the same row-level validators used by the writer, without database writes.
+3. Review distinct category/subcategory/brand counts, source-quality warnings, row-level rejects, provenance and unsupported claims. The import action remains disabled unless every expected row passes preflight.
 4. Match configured source identity to written permissions.
-5. Obtain administrator/second-person approval and retain the dry-run report.
-6. Apply only approved master product records. Never generate shop inventory, selling price or stock from master catalogue import.
+5. Obtain administrator/second-person approval and retain the preflight report and source hash.
+6. Apply only approved master reference records. Never generate shop inventory, selling price or stock from master catalogue import.
 7. Reconcile row counts and retain the source hash and import report.
 
 The inspected Mendeley candidate is not an approved sellable retail catalogue; it lacks verified retail GTIN/barcode and pack-size columns. Keep those rows in admin review only.
