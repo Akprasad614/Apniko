@@ -150,6 +150,32 @@ public class ProductCatalogImportService {
         );
     }
 
+
+    /**
+     * Validates an import batch without writing products, categories or source records.
+     * The same source and row validators are used by importBatch().
+     */
+    public ProductImportBatchPreviewResponse previewBatch(ProductImportBatchRequest request) {
+        validateSource(request);
+        boolean mendeleySource = MENDELEY_SOURCE.equals(request.sourceName().trim());
+        int valid = 0;
+        List<String> errors = new ArrayList<>();
+
+        for (int index = 0; index < request.products().size(); index++) {
+            try {
+                validateItem(request.products().get(index), mendeleySource);
+                valid++;
+            } catch (IllegalArgumentException | IllegalStateException exception) {
+                LOGGER.warn("Rejected catalogue preview row {}: {}", index + 1, exception.getMessage());
+                errors.add("Row " + (index + 1) + ": " + exception.getMessage());
+            }
+        }
+
+        return new ProductImportBatchPreviewResponse(
+                request.products().size(), valid, errors.size(),
+                List.copyOf(errors.subList(0, Math.min(errors.size(), 100))));
+    }
+
     private void validateSource(ProductImportBatchRequest request) {
         if (request == null || request.products() == null || request.products().isEmpty()) {
             throw new BadRequestException("At least one product is required");
