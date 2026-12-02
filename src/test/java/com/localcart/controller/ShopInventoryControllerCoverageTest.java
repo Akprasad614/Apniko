@@ -41,6 +41,7 @@ class ShopInventoryControllerCoverageTest {
 
         assertEquals(401, controller.addInventory(1L, new AddInventoryRequest()).getStatusCode().value());
         assertEquals(401, controller.getMyInventory(1L).getStatusCode().value());
+        assertEquals(401, controller.searchAddableProducts(1L, null, null, null, null, 0, 24).getStatusCode().value());
         assertEquals(401, controller.updateInventory(2L, new UpdateInventoryRequest()).getStatusCode().value());
         assertEquals(401, controller.restock(1L, 2L, new RestockInventoryRequest()).getStatusCode().value());
         assertEquals(401, controller.updateLowStockThreshold(
@@ -48,6 +49,17 @@ class ShopInventoryControllerCoverageTest {
         assertEquals(401, controller.getLowStockItems(1L).getStatusCode().value());
         assertEquals(401, controller.getMovementHistory(1L, 2L).getStatusCode().value());
         verifyNoInteractions(service);
+    }
+
+    @Test
+    void addableCatalogueSearchForwardsAllFiltersAndPagination() {
+        securityUtils.when(SecurityUtils::getCurrentUserEmail).thenReturn("owner@example.com");
+
+        assertEquals(200, controller.searchAddableProducts(
+                5L, "hide", "BISCUIT", "COOKIES", "PARLE", 2, 48).getStatusCode().value());
+
+        verify(service).searchAddableProducts(
+                "owner@example.com", 5L, "hide", "BISCUIT", "COOKIES", "PARLE", 2, 48);
     }
 
     @Test

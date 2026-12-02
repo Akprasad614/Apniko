@@ -74,7 +74,7 @@ export function LoginPage() {
             </Button>
           </form>
           <p className="auth-switch">New to Apniko? <Link to="/register">Create a customer account</Link></p>
-          <p className="auth-help">Shopkeeper, delivery and admin accounts are provisioned by Apniko. Sign in with the account details provided to you.</p>
+          <p className="auth-help">Shopkeepers, delivery partners and administrators all use this sign-in. Apniko opens the workspace for your account role. Staff accounts are created by an Apniko administrator; public registration is for customers only.</p>
         </div>
       </section>
     </main>
