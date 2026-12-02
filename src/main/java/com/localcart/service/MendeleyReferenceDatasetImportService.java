@@ -69,109 +69,53 @@ public class MendeleyReferenceDatasetImportService {
         this.objectMapper = objectMapper;
     }
 
+
+    public MendeleyReferenceImportPreviewResponse previewReferenceDataset(MultipartFile file) {
+        PreparedDataset dataset = prepareReferenceDataset(file);
+        int validRows = 0;
+        int rejectedRows = 0;
+        List<String> errors = new ArrayList<>();
+
+        for (int start = 0; start < dataset.products().size(); start += BATCH_SIZE) {
+            List<ProductImportItem> batch = dataset.products().subList(
+                    start, Math.min(start + BATCH_SIZE, dataset.products().size()));
+            ProductImportBatchPreviewResponse result = catalogImportService.previewBatch(
+                    batchRequest(batch));
+            validRows += result.validRows();
+            rejectedRows += result.rejectedRows();
+            for (String error : result.errors()) {
+                if (errors.size() < 100) {
+                    errors.add(error);
+                }
+            }
+        }
+
+        return new MendeleyReferenceImportPreviewResponse(
+                SOURCE_NAME,
+                dataset.sha256(),
+                dataset.products().size(),
+                dataset.categories(),
+                dataset.subcategories(),
+                dataset.brands(),
+                validRows,
+                rejectedRows,
+                dataset.rowsWithQualityWarnings(),
+                dataset.warnings(),
+                List.copyOf(errors));
+    }
+
     public MendeleyReferenceImportResponse importReferenceDataset(MultipartFile file) {
-        if (file == null || file.isEmpty()) {
-            throw new BadRequestException("Choose the original Mendeley CSV file first.");
-        }
-        if (file.getSize() > MAX_UPLOAD_BYTES) {
-            throw new BadRequestException("The reference CSV must be 2 MB or smaller.");
-        }
-
-        final byte[] bytes;
-        try {
-            bytes = file.getBytes();
-        } catch (IOException exception) {
-            throw new BadRequestException("Could not read the uploaded catalogue file.");
-        }
-
-        String sha256 = sha256(bytes);
-        if (!EXPECTED_SHA256.equals(sha256)) {
-            throw new BadRequestException(
-                    "This is not the inspected Mendeley version 1 CSV. "
-                    + "The uploaded file checksum does not match the reviewed source.");
-        }
-
-        String csv = new String(bytes, StandardCharsets.UTF_8);
-        if (!csv.isEmpty() && csv.charAt(0) == '\uFEFF') {
-            csv = csv.substring(1);
-        }
-        List<List<String>> records = parseCsv(csv);
-        if (records.size() != EXPECTED_ROWS + 1) {
-            throw new BadRequestException(
-                    "Expected one header and exactly " + EXPECTED_ROWS
-                    + " data rows; found " + Math.max(0, records.size() - 1) + ".");
-        }
-        if (!HEADERS.equals(records.get(0))) {
-            throw new BadRequestException(
-                    "The CSV columns do not match the reviewed Mendeley version 1 schema.");
-        }
-
-        List<Map<String, String>> rows = new ArrayList<>(EXPECTED_ROWS);
-        Set<Integer> sourceIds = new HashSet<>();
-        Map<String, Integer> identityCounts = new HashMap<>();
-        for (int i = 1; i < records.size(); i++) {
-            List<String> fields = records.get(i);
-            if (fields.size() != HEADERS.size()) {
-                throw new BadRequestException("CSV row " + (i + 1)
-                        + " has " + fields.size() + " columns; expected " + HEADERS.size() + ".");
-            }
-            Map<String, String> row = new LinkedHashMap<>();
-            for (int column = 0; column < HEADERS.size(); column++) {
-                row.put(HEADERS.get(column), fields.get(column));
-            }
-            String sourceIdText = clean(row.get("S.No"));
-            if (!sourceIdText.matches("[0-9]+") || Integer.parseInt(sourceIdText) < 1
-                    || !sourceIds.add(Integer.parseInt(sourceIdText))) {
-                throw new BadRequestException("CSV contains an invalid or duplicate source row ID at row " + (i + 1) + ".");
-            }
-            if (clean(row.get("Item name")).isEmpty()
-                    || clean(row.get("Category")).isEmpty()
-                    || clean(row.get("Sub_Category")).isEmpty()) {
-                throw new BadRequestException("CSV row " + (i + 1)
-                        + " is missing its product name, category or subcategory.");
-            }
-            String key = clean(row.get("Item name")).toLowerCase(Locale.ROOT)
-                    + "|" + clean(row.get("Brand_Name")).toLowerCase(Locale.ROOT);
-            identityCounts.merge(key, 1, Integer::sum);
-            rows.add(row);
-        }
-
-        List<ProductImportItem> products = new ArrayList<>(EXPECTED_ROWS);
-        for (Map<String, String> row : rows) {
-            int rowId = Integer.parseInt(clean(row.get("S.No")));
-            String sourceRecordId = "mendeley-ipf-2026-v1:" + String.format(Locale.ROOT, "%04d", rowId);
-            List<String> warnings = qualityWarnings(row, identityCounts.getOrDefault(
-                    clean(row.get("Item name")).toLowerCase(Locale.ROOT) + "|"
-                            + clean(row.get("Brand_Name")).toLowerCase(Locale.ROOT), 0) > 1);
-            String reviewReason = "Reference dataset row only: verified retail GTIN/barcode and retail pack size "
-                    + "are not supplied; do not publish as a sellable variant until independently verified.";
-            if (!warnings.isEmpty()) {
-                reviewReason += " " + String.join("; ", warnings);
-            }
-            products.add(new ProductImportItem(
-                    truncate(clean(row.get("Item name")), 120),
-                    optional(truncate(clean(row.get("Brand_Name")), 100)),
-                    null, null, null, null, null, null,
-                    truncate(clean(row.get("Category")), 80),
-                    truncate(clean(row.get("Sub_Category")), 100),
-                    null, null, sourceRecordId, null,
-                    sourceMetadata(row, rowId, sha256, warnings),
-                    sourceRecordId, truncate(reviewReason, 500)
-            ));
-        }
-
+        PreparedDataset dataset = prepareReferenceDataset(file);
         int inserted = 0;
         int updated = 0;
         int unchanged = 0;
         int rejected = 0;
         List<String> errors = new ArrayList<>();
-        for (int start = 0; start < products.size(); start += BATCH_SIZE) {
-            List<ProductImportItem> batch = products.subList(
-                    start, Math.min(start + BATCH_SIZE, products.size()));
-            ProductImportBatchResponse result = catalogImportService.importBatch(
-                    new ProductImportBatchRequest(
-                            SOURCE_NAME, SOURCE_URL, SOURCE_LICENSE, ATTRIBUTION,
-                            true, true, DOI, List.copyOf(batch)));
+
+        for (int start = 0; start < dataset.products().size(); start += BATCH_SIZE) {
+            List<ProductImportItem> batch = dataset.products().subList(
+                    start, Math.min(start + BATCH_SIZE, dataset.products().size()));
+            ProductImportBatchResponse result = catalogImportService.importBatch(batchRequest(batch));
             inserted += result.inserted();
             updated += result.updated();
             unchanged += result.unchanged();
@@ -184,8 +128,147 @@ public class MendeleyReferenceDatasetImportService {
         }
 
         return new MendeleyReferenceImportResponse(
-                SOURCE_NAME, sha256, EXPECTED_ROWS, inserted, updated, unchanged,
+                SOURCE_NAME, dataset.sha256(), EXPECTED_ROWS, inserted, updated, unchanged,
                 rejected, true, List.copyOf(errors));
+    }
+
+    private ProductImportBatchRequest batchRequest(List<ProductImportItem> batch) {
+        return new ProductImportBatchRequest(
+                SOURCE_NAME, SOURCE_URL, SOURCE_LICENSE, ATTRIBUTION,
+                true, true, DOI, List.copyOf(batch));
+    }
+
+    private PreparedDataset prepareReferenceDataset(MultipartFile file) {
+        if (file == null || file.isEmpty()) {
+        throw new BadRequestException("Choose the original Mendeley CSV file first.");
+        }
+        if (file.getSize() > MAX_UPLOAD_BYTES) {
+        throw new BadRequestException("The reference CSV must be 2 MB or smaller.");
+        }
+        
+        final byte[] bytes;
+        try {
+        bytes = file.getBytes();
+        } catch (IOException exception) {
+        throw new BadRequestException("Could not read the uploaded catalogue file.");
+        }
+        
+        String sha256 = sha256(bytes);
+        if (!EXPECTED_SHA256.equals(sha256)) {
+        throw new BadRequestException(
+        "This is not the inspected Mendeley version 1 CSV. "
+        + "The uploaded file checksum does not match the reviewed source.");
+        }
+        
+        String csv = new String(bytes, StandardCharsets.UTF_8);
+        if (!csv.isEmpty() && csv.charAt(0) == '\uFEFF') {
+        csv = csv.substring(1);
+        }
+        List<List<String>> records = parseCsv(csv);
+        if (records.size() != EXPECTED_ROWS + 1) {
+        throw new BadRequestException(
+        "Expected one header and exactly " + EXPECTED_ROWS
+        + " data rows; found " + Math.max(0, records.size() - 1) + ".");
+        }
+        if (!HEADERS.equals(records.get(0))) {
+        throw new BadRequestException(
+        "The CSV columns do not match the reviewed Mendeley version 1 schema.");
+        }
+        
+        List<Map<String, String>> rows = new ArrayList<>(EXPECTED_ROWS);
+        Set<Integer> sourceIds = new HashSet<>();
+        Map<String, Integer> identityCounts = new HashMap<>();
+        for (int i = 1; i < records.size(); i++) {
+        List<String> fields = records.get(i);
+        if (fields.size() != HEADERS.size()) {
+        throw new BadRequestException("CSV row " + (i + 1)
+        + " has " + fields.size() + " columns; expected " + HEADERS.size() + ".");
+        }
+        Map<String, String> row = new LinkedHashMap<>();
+        for (int column = 0; column < HEADERS.size(); column++) {
+        row.put(HEADERS.get(column), fields.get(column));
+        }
+        String sourceIdText = clean(row.get("S.No"));
+        if (!sourceIdText.matches("[0-9]+") || Integer.parseInt(sourceIdText) < 1
+        || !sourceIds.add(Integer.parseInt(sourceIdText))) {
+        throw new BadRequestException("CSV contains an invalid or duplicate source row ID at row " + (i + 1) + ".");
+        }
+        if (clean(row.get("Item name")).isEmpty()
+        || clean(row.get("Category")).isEmpty()
+        || clean(row.get("Sub_Category")).isEmpty()) {
+        throw new BadRequestException("CSV row " + (i + 1)
+        + " is missing its product name, category or subcategory.");
+        }
+        String key = clean(row.get("Item name")).toLowerCase(Locale.ROOT)
+        + "|" + clean(row.get("Brand_Name")).toLowerCase(Locale.ROOT);
+        identityCounts.merge(key, 1, Integer::sum);
+        rows.add(row);
+        }
+        
+        List<ProductImportItem> products = new ArrayList<>(EXPECTED_ROWS);
+        for (Map<String, String> row : rows) {
+        int rowId = Integer.parseInt(clean(row.get("S.No")));
+        String sourceRecordId = "mendeley-ipf-2026-v1:" + String.format(Locale.ROOT, "%04d", rowId);
+        List<String> warnings = qualityWarnings(row, identityCounts.getOrDefault(
+        clean(row.get("Item name")).toLowerCase(Locale.ROOT) + "|"
+        + clean(row.get("Brand_Name")).toLowerCase(Locale.ROOT), 0) > 1);
+        String reviewReason = "Reference dataset row only: verified retail GTIN/barcode and retail pack size "
+        + "are not supplied; do not publish as a sellable variant until independently verified.";
+        if (!warnings.isEmpty()) {
+        reviewReason += " " + String.join("; ", warnings);
+        }
+        products.add(new ProductImportItem(
+        truncate(clean(row.get("Item name")), 120),
+        optional(truncate(clean(row.get("Brand_Name")), 100)),
+        null, null, null, null, null, null,
+        truncate(clean(row.get("Category")), 80),
+        truncate(clean(row.get("Sub_Category")), 100),
+        null, null, sourceRecordId, null,
+        sourceMetadata(row, rowId, sha256, warnings),
+        sourceRecordId, truncate(reviewReason, 500)
+        ));
+        }
+        
+        
+        Set<String> categories = new HashSet<>();
+        Set<String> subcategories = new HashSet<>();
+        Set<String> brands = new HashSet<>();
+        for (Map<String, String> row : rows) {
+            categories.add(clean(row.get("Category")));
+            subcategories.add(clean(row.get("Sub_Category")));
+            brands.add(clean(row.get("Brand_Name")));
+        }
+
+        List<String> warningDetails = new ArrayList<>();
+        int rowsWithQualityWarnings = 0;
+        for (ProductImportItem product : products) {
+            try {
+                List<String> rowWarnings = objectMapper.readTree(product.sourceMetadataJson())
+                        .path("qualityWarnings").isArray() ? java.util.stream.StreamSupport.stream(\n                        objectMapper.readTree(product.sourceMetadataJson()).path("qualityWarnings").spliterator(), false)\n                        .map(JsonNode::asText).toList() : List.<String>of();
+                if (!rowWarnings.isEmpty()) {
+                    rowsWithQualityWarnings++;
+                    if (warningDetails.size() < 100) {
+                        warningDetails.add(product.sourceRecordId() + ": " + String.join("; ", rowWarnings));
+                    }
+                }
+            } catch (JsonProcessingException exception) {
+                throw new IllegalStateException("Could not inspect prepared source warnings.", exception);
+            }
+        }
+
+        return new PreparedDataset(
+                sha256, List.copyOf(products), categories.size(), subcategories.size(), brands.size(),
+                rowsWithQualityWarnings, List.copyOf(warningDetails));
+    }
+
+    private record PreparedDataset(
+            String sha256,
+            List<ProductImportItem> products,
+            int categories,
+            int subcategories,
+            int brands,
+            int rowsWithQualityWarnings,
+            List<String> warnings) {
     }
 
     private String sourceMetadata(
