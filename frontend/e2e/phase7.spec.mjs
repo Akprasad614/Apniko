@@ -192,6 +192,13 @@ test('customer to shopkeeper to delivery order lifecycle; role accessibility and
   const productCard = page.locator('.catalogue-product-card').filter({ hasText: PRODUCT_NAME })
   await expect(productCard.locator('img, picture, .apniko-category-mark')).toHaveCount(0)
   await productCard.getByRole('button', { name: /^Add \+$/i }).click()
+  // Adding is asynchronous. Wait for the API-backed confirmation and the
+  // updated basket count before navigating so Cart cannot fetch a pre-add snapshot.
+  await expect(page.getByRole('status').filter({
+    hasText: PRODUCT_NAME + ' added to your basket.',
+  })).toBeVisible()
+  await expect(page.locator('.customer-basket-shortcut'))
+    .toContainText('1 item in your cart')
   await page.locator('.customer-primary-nav')
     .getByRole('link', { name: 'Cart', exact: true }).click()
   await expect(page.getByText(PRODUCT_NAME, { exact: true })).toBeVisible()
