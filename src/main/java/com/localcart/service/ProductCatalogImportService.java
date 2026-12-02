@@ -5,6 +5,7 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.localcart.dto.ProductImportBatchRequest;
 import com.localcart.dto.ProductImportBatchResponse;
+import com.localcart.dto.ProductImportBatchPreviewResponse;
 import com.localcart.dto.ProductImportItem;
 import com.localcart.entity.Product;
 import com.localcart.entity.ProductCatalogueSourceRecord;
