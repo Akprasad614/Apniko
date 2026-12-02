@@ -88,7 +88,7 @@ public class MendeleyReferenceDatasetImportService {
             rejectedRows += result.rejectedRows();
             for (String error : result.errors()) {
                 if (errors.size() < 100) {
-                    errors.add(error);
+                    errors.add(offsetRowNumber(error, start));
                 }
             }
         }
@@ -133,6 +133,16 @@ public class MendeleyReferenceDatasetImportService {
         return new MendeleyReferenceImportResponse(
                 SOURCE_NAME, dataset.sha256(), EXPECTED_ROWS, inserted, updated, unchanged,
                 rejected, true, List.copyOf(errors));
+    }
+
+    private String offsetRowNumber(String error, int offset) {
+        java.util.regex.Matcher matcher = java.util.regex.Pattern
+                .compile("^Row ([0-9]+):(.*)$")
+                .matcher(error);
+        if (!matcher.matches()) {
+            return error;
+        }
+        return "Row " + (offset + Integer.parseInt(matcher.group(1))) + ":" + matcher.group(2);
     }
 
     private ProductImportBatchRequest batchRequest(List<ProductImportItem> batch) {
@@ -237,9 +247,9 @@ public class MendeleyReferenceDatasetImportService {
         Set<String> subcategories = new HashSet<>();
         Set<String> brands = new HashSet<>();
         for (Map<String, String> row : rows) {
-            categories.add(clean(row.get("Category")));
-            subcategories.add(clean(row.get("Sub_Category")));
-            brands.add(clean(row.get("Brand_Name")));
+            categories.add(row.get("Category"));
+            subcategories.add(row.get("Sub_Category"));
+            brands.add(row.get("Brand_Name"));
         }
 
         List<String> warningDetails = new ArrayList<>();
