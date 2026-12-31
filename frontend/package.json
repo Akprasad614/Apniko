@@ -36,7 +36,7 @@
     "@types/node": "^22.0.0"
   },
   "overrides": {
-    "minimatch": "11.0.8",
-    "cross-spawn": "7.1.0"
+    "minimatch": "11.0.31",
+    "cross-spawn": "7.1.2"
   }
 }
