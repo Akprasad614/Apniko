@@ -823,3 +823,81 @@
 .operations-form ol.operations-help li + li {
   margin-top: .35rem;
 }
+
+
+/* Catalogue workspace: compact application sidebar layout inspired by the product catalog reference. */
+.operations-main:has(.master-library) {
+  display: grid;
+  grid-template-columns: minmax(176px, 205px) minmax(0, 1fr);
+  align-items: start;
+  column-gap: 1.2rem;
+  row-gap: .7rem;
+  padding-top: 1.4rem;
+}
+.operations-main:has(.master-library) > .operations-intro {
+  display: none;
+}
+.operations-main:has(.master-library) > .operations-tabs {
+  position: sticky;
+  top: 1rem;
+  grid-column: 1;
+  grid-row: 1 / span 12;
+  display: grid;
+  align-content: start;
+  gap: .25rem;
+  overflow: visible;
+  border: 1px solid var(--lc-line);
+  border-radius: 10px;
+  margin: 0;
+  padding: .55rem;
+  background: #fff;
+}
+.operations-main:has(.master-library) > .operations-tabs button {
+  display: flex;
+  width: 100%;
+  min-height: 40px;
+  align-items: center;
+  gap: .65rem;
+  border: 0;
+  border-left: 3px solid transparent;
+  border-radius: 6px;
+  padding: .55rem .65rem;
+  color: #526071;
+  background: transparent;
+  font-size: .7rem;
+  text-align: left;
+}
+.operations-main:has(.master-library) > .operations-tabs button::before {
+  display: inline-grid;
+  width: 20px;
+  place-items: center;
+  color: #8090a1;
+  font-size: .95rem;
+}
+.operations-main:has(.master-library) > .operations-tabs button:nth-child(1)::before { content: "⌂"; }
+.operations-main:has(.master-library) > .operations-tabs button:nth-child(2)::before { content: "♙"; }
+.operations-main:has(.master-library) > .operations-tabs button:nth-child(3)::before { content: "⌖"; }
+.operations-main:has(.master-library) > .operations-tabs button:nth-child(4)::before { content: "▦"; }
+.operations-main:has(.master-library) > .operations-tabs button:nth-child(5)::before { content: "₹"; }
+.operations-main:has(.master-library) > .operations-tabs button.is-active {
+  border-left-color: #0874dc;
+  color: #086ac7;
+  background: #edf5ff;
+}
+.operations-main:has(.master-library) > .operations-tabs button.is-active::before { color: #0874dc; }
+.operations-main:has(.master-library) > .operations-bottom-nav { display: none; }
+.operations-main:has(.master-library) > .operations-alert,
+.operations-main:has(.master-library) > .operations-state,
+.operations-main:has(.master-library) > section {
+  grid-column: 2;
+  min-width: 0;
+}
+@media (max-width: 760px) {
+  .operations-main:has(.master-library) {
+    display: block;
+    padding-top: 1.2rem;
+  }
+  .operations-main:has(.master-library) > .operations-tabs { display: none; }
+  .operations-main:has(.master-library) > .operations-intro { display: none; }
+  .operations-main:has(.master-library) > .operations-bottom-nav { display: grid; }
+}

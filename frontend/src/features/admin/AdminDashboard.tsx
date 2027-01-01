@@ -628,7 +628,7 @@ export function AdminDashboard() {
                   <p className="operations-help">{categories.length} top-level categories currently available. Category changes affect the shared catalogue, not shop-specific prices or stock.</p>
                 </form>
 
-                <form className="operations-panel operations-form" onSubmit={(event) => void createProduct(event)}>
+                <form id="admin-create-product-form" className="operations-panel operations-form" onSubmit={(event) => void createProduct(event)}>
                   <div><p className="operations-eyebrow">NEW CATALOGUE ITEM</p><h3>Add a product</h3><p>Master product details are shared; each shop still controls its own selling price and stock.</p></div>
                   <div className="operations-form-grid operations-form-grid--two">
                     <label>Product name<input value={productName} onChange={(event) => setProductName(event.target.value)} maxLength={120} required /></label>

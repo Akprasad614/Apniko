@@ -108,6 +108,32 @@ function formatDate(value?: string | null): string {
   return new Intl.DateTimeFormat('en-IN', { dateStyle: 'medium' }).format(date)
 }
 
+function exportProducts(products: MasterProduct[]) {
+  const columns: Array<[string, (product: MasterProduct) => string]> = [
+    ['Product', (product) => product.name],
+    ['Brand', (product) => product.brand ?? ''],
+    ['Category', (product) => product.category ?? ''],
+    ['Subcategory', (product) => product.subcategory ?? ''],
+    ['Retail pack size', (product) => product.packSize ?? ''],
+    ['GTIN', (product) => product.barcode ?? ''],
+    ['Review status', (product) => statusLabel(product.status)],
+    ['Source', (product) => product.catalogueSource ?? ''],
+    ['Source record ID', (product) => product.sourceRecordId ?? ''],
+  ]
+  const escapeCell = (value: string) => '"' + value.replaceAll('"', '""') + '"'
+  const csv = [
+    columns.map(([label]) => escapeCell(label)).join(','),
+    ...products.map((product) => columns.map(([, value]) => escapeCell(value(product))).join(',')),
+  ].join('\r\n')
+  const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }))
+  const anchor = document.createElement('a')
+  anchor.href = url
+  anchor.download = 'apniko-master-product-library.csv'
+  anchor.click()
+  URL.revokeObjectURL(url)
+}
+
+
 export function MasterProductLibrary({
   token,
   categories,
@@ -133,6 +159,8 @@ export function MasterProductLibrary({
   const [previewedFile, setPreviewedFile] = useState<File | null>(null)
   const [importing, setImporting] = useState(false)
   const [importSummary, setImportSummary] = useState<ImportResult | null>(null)
+  const [selectedIds, setSelectedIds] = useState<number[]>([])
+  const [viewMode, setViewMode] = useState<'list' | 'grid'>('list')
 
   const loadProducts = useCallback(async (quiet = false) => {
     if (!quiet) setLoading(true)
@@ -170,11 +198,13 @@ export function MasterProductLibrary({
 
   function submitSearch(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
+    setSelectedIds([])
     setPage(0)
     setSearch(searchDraft.trim())
   }
 
   function clearFilters() {
+    setSelectedIds([])
     setStatus('ALL')
     setCategory('')
     setSubcategory('')
@@ -371,16 +401,19 @@ export function MasterProductLibrary({
       <div className="master-library__intro">
         <div>
           <p className="operations-eyebrow">SHARED PRODUCT DIRECTORY</p>
-          <h2 id="master-library-heading">Master product library</h2>
-          <p>One shared reference catalogue for Apniko. Shopkeepers choose what they stock and set their own prices and quantities.</p>
+          <h2 id="master-library-heading">Product Catalog Admin</h2>
+          <p>Manage shared product identity, source evidence and retail verification. Shop-specific prices and stock stay in each shop’s inventory.</p>
         </div>
-        <div className="master-library__total">
-          <strong>{(result?.totalElements ?? 0).toLocaleString('en-IN')}</strong>
-          <span>products in this view</span>
+        <div className="master-library__header-actions">
+          <span className="master-library__total"><strong>{(result?.totalElements ?? 0).toLocaleString('en-IN')}</strong><span>products</span></span>
+          <button type="button" className="master-library-primary-action" onClick={() => document.getElementById('admin-create-product-form')?.scrollIntoView({ behavior: 'smooth', block: 'center' })}>＋ Add Product</button>
+          <details className="master-library-more-menu"><summary aria-label="More catalogue actions">⋮</summary><div><button type="button" onClick={() => void loadProducts()}>Refresh catalogue</button><button type="button" onClick={() => exportProducts(result?.content ?? [])} disabled={!result?.content.length}>Export current page</button></div></details>
         </div>
       </div>
 
-      <article className="master-library-import">
+      <details className="master-library-import">
+        <summary><span>REFERENCE DATASET · VERSION 1</span><strong>Import the 852-row packaged-food reference catalogue</strong><small>Run a read-only preflight, inspect quality warnings and import reference-only records.</small></summary>
+        <div className="master-library-import__content"><article>
         <div className="master-library-import__copy">
           <p className="operations-eyebrow">REFERENCE DATASET · VERSION 1</p>
           <h3>Load the 852-row Indian packaged-food reference catalogue</h3>
@@ -404,7 +437,8 @@ export function MasterProductLibrary({
             ? <small>Preflight passed for this exact selected file. The import action is now enabled.</small>
             : <small>Import is locked until this selected file passes preflight with zero rejected rows.</small>}
         </div>
-      </article>
+</article></div>
+      </details>
 
       {previewResult && previewedFile === file && (
         <div className="master-library-import-preview" role="status">
@@ -448,7 +482,7 @@ export function MasterProductLibrary({
 
       <div className="master-library-layout">
         <aside className="master-library-filters" aria-label="Catalogue filters">
-          <div className="master-library-filters__heading"><h3>Browse categories</h3><span>{categories.length}</span></div>
+          <div className="master-library-filters__heading"><h3>Filters</h3><span>☷</span></div>
           <div className="master-library-category-browser">
             <button type="button" className={!category ? 'is-active' : ''} onClick={() => { setCategory(''); setSubcategory(''); setPage(0) }}>All categories</button>
             {categories.map((item) => (
@@ -493,7 +527,7 @@ export function MasterProductLibrary({
             </label>
             <label>
               Verification status
-              <select value={status} onChange={(event) => { setStatus(event.target.value); setPage(0) }}>
+              <select value={status} onChange={(event) => { setStatus(event.target.value); setPage(0); setSelectedIds([]) }}>
                 <option value="ALL">All products</option>
                 <option value="NEEDS_REVIEW">Needs review</option>
                 <option value="ACTIVE">Approved</option>
@@ -507,17 +541,23 @@ export function MasterProductLibrary({
 
         <div className="master-library-table-panel">
           <div className="master-library-toolbar">
-            <strong>Products ({(result?.totalElements ?? 0).toLocaleString('en-IN')})</strong>
-            <div>
-              <label>Rows
-                <select value={pageSize} onChange={(event) => { setPageSize(Number(event.target.value)); setPage(0) }}>
-                  <option value={10}>10</option>
-                  <option value={20}>20</option>
-                  <option value={50}>50</option>
-                  <option value={100}>100</option>
+            <div className="master-library-toolbar__title"><strong>▦ &nbsp;Products ({(result?.totalElements ?? 0).toLocaleString('en-IN')})</strong><small>{selectedIds.length ? selectedIds.length + ' selected' : 'Master catalogue records'}</small></div>
+            <div className="master-library-toolbar__controls">
+              <label className="master-library-bulk-label">Bulk actions
+                <select defaultValue="" onChange={(event) => { if (event.target.value === 'export' && result) exportProducts(result.content.filter((product) => selectedIds.includes(product.id))); event.target.value = '' }} disabled={selectedIds.length === 0}>
+                  <option value="">Choose action</option><option value="export">Export selected ({selectedIds.length})</option>
                 </select>
               </label>
-              <button type="button" className="operations-button operations-button--secondary" onClick={() => void loadProducts()} disabled={loading}>Refresh ↻</button>
+              <button type="button" className="master-library-utility-button" onClick={() => exportProducts(result?.content ?? [])} disabled={!result?.content.length}>⇧ &nbsp;Export</button>
+              <div className="master-library-view-toggle" role="group" aria-label="Product layout">
+                <button type="button" aria-label="List view" aria-pressed={viewMode === 'list'} className={viewMode === 'list' ? 'is-active' : ''} onClick={() => setViewMode('list')}>☰</button>
+                <button type="button" aria-label="Grid view" aria-pressed={viewMode === 'grid'} className={viewMode === 'grid' ? 'is-active' : ''} onClick={() => setViewMode('grid')}>▦</button>
+              </div>
+              <label>Rows
+                <select value={pageSize} onChange={(event) => { setPageSize(Number(event.target.value)); setPage(0); setSelectedIds([]) }}>
+                  <option value={10}>10</option><option value={20}>20</option><option value={50}>50</option><option value={100}>100</option>
+                </select>
+              </label>
             </div>
           </div>
 
@@ -525,10 +565,11 @@ export function MasterProductLibrary({
             <div className="operations-state" role="status">Loading master catalogue…</div>
           ) : result?.content.length ? (
             <>
-              <div className="master-library-table-wrap">
+              <div className="master-library-table-wrap" data-view={viewMode}>
                 <table className="master-library-table">
                   <thead>
                     <tr>
+                      <th className="master-library-select-cell"><input type="checkbox" aria-label="Select all products on this page" checked={Boolean(result.content.length) && result.content.every((product) => selectedIds.includes(product.id))} onChange={(event) => setSelectedIds(event.target.checked ? result.content.map((product) => product.id) : [])} /></th>
                       <th>Product</th>
                       <th>Category</th>
                       <th>Source</th>
@@ -541,18 +582,19 @@ export function MasterProductLibrary({
                       const values = sourceValues(product)
                       const sourceEntries = Object.entries(values)
                       return (
-                        <tr key={product.id}>
+                        <tr key={product.id} className={selectedIds.includes(product.id) ? 'is-selected' : ''}>
+                          <td className="master-library-select-cell"><input type="checkbox" aria-label={'Select ' + product.name} checked={selectedIds.includes(product.id)} onChange={(event) => setSelectedIds((current) => event.target.checked ? [...current, product.id] : current.filter((id) => id !== product.id))} /></td>
                           <td>
-                            <div className="master-library-product">
+                            <div className="master-library-product"><span className="master-library-product__mark" aria-hidden="true">▧</span><div>
                               <strong>{product.name}</strong>
                               <span>{product.brand || 'Brand not recorded'}</span>
                               <small>{product.packSize || 'Retail pack size not verified'}{product.barcode ? ' · GTIN ' + product.barcode : ''}</small>
-                            </div>
+                            </div></div>
                           </td>
                           <td>
                             <div className="master-library-category">
-                              <strong>{product.category || 'Unclassified'}</strong>
-                              <span>{product.subcategory || 'No subcategory'}</span>
+                              <span className="master-library-category__pill">{product.category || 'Unclassified'}</span>
+                              <small>{product.subcategory || 'No subcategory'}</small>
                             </div>
                           </td>
                           <td>
@@ -571,6 +613,9 @@ export function MasterProductLibrary({
                           </td>
                           <td>
                             <div className="master-library-actions">
+                              <details className="master-library-row-menu">
+                                <summary aria-label={'Actions for ' + product.name}>⋮</summary>
+                                <div className="master-library-row-menu__content">
                               <details>
                                 <summary>Source data</summary>
                                 <div className="master-library-source-detail">
@@ -627,6 +672,8 @@ export function MasterProductLibrary({
                                   </form>
                                 </details>
                               )}
+                                </div>
+                              </details>
                             </div>
                           </td>
                         </tr>
@@ -638,9 +685,9 @@ export function MasterProductLibrary({
               <div className="master-library-pagination">
                 <span>Showing {result.number * result.size + 1}–{Math.min(result.number * result.size + result.content.length, result.totalElements)} of {result.totalElements} products</span>
                 <div>
-                  <button type="button" className="operations-button operations-button--secondary" disabled={result.number <= 0 || loading} onClick={() => setPage((value) => Math.max(0, value - 1))}>Previous</button>
+                  <button type="button" className="operations-button operations-button--secondary" disabled={result.number <= 0 || loading} onClick={() => { setSelectedIds([]); setPage((value) => Math.max(0, value - 1)) }}>Previous</button>
                   <strong>{result.number + 1} / {Math.max(result.totalPages, 1)}</strong>
-                  <button type="button" className="operations-button operations-button--secondary" disabled={result.last || loading} onClick={() => setPage((value) => value + 1)}>Next</button>
+                  <button type="button" className="operations-button operations-button--secondary" disabled={result.last || loading} onClick={() => { setSelectedIds([]); setPage((value) => value + 1) }}>Next</button>
                 </div>
               </div>
             </>

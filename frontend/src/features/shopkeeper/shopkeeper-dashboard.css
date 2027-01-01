@@ -2465,3 +2465,83 @@
     flex-direction: column;
   }
 }
+
+
+/* Master library workspace: desktop sidebar navigation with a focused catalogue canvas. */
+.shopkeeper-main:has(.shopkeeper-master-library) {
+  display: grid;
+  grid-template-columns: minmax(176px, 205px) minmax(0, 1fr);
+  align-items: start;
+  column-gap: 1.2rem;
+  row-gap: .5rem;
+  padding-bottom: 3rem;
+}
+.shopkeeper-main:has(.shopkeeper-master-library) > .shopkeeper-intro {
+  display: none;
+}
+.shopkeeper-main:has(.shopkeeper-master-library) > .shopkeeper-tabs {
+  position: sticky;
+  top: 1rem;
+  grid-column: 1;
+  align-self: start;
+  display: grid;
+  align-content: start;
+  justify-content: stretch;
+  gap: .25rem;
+  width: 100%;
+  border: 1px solid var(--lc-line);
+  border-radius: 10px;
+  margin: 0;
+  padding: .55rem;
+  background: #fff;
+  box-shadow: none;
+}
+.shopkeeper-main:has(.shopkeeper-master-library) > .shopkeeper-tabs button {
+  display: flex;
+  width: 100%;
+  min-height: 40px;
+  align-items: center;
+  justify-content: flex-start;
+  gap: .65rem;
+  border: 0;
+  border-left: 3px solid transparent;
+  border-radius: 6px;
+  padding: .55rem .65rem;
+  color: #526071;
+  background: transparent;
+  font-size: .7rem;
+  text-align: left;
+}
+.shopkeeper-main:has(.shopkeeper-master-library) > .shopkeeper-tabs button:hover,
+.shopkeeper-main:has(.shopkeeper-master-library) > .shopkeeper-tabs button.is-active {
+  border-left-color: #0874dc;
+  color: #086ac7;
+  background: #edf5ff;
+}
+.shopkeeper-main:has(.shopkeeper-master-library) > .shopkeeper-tabs button.is-active .shopkeeper-tabs__symbol { color: #0874dc; }
+.shopkeeper-main:has(.shopkeeper-master-library) > .shopkeeper-tabs .shopkeeper-tabs__shop {
+  margin: .45rem 0 0;
+  border-top: 1px solid var(--lc-line);
+  padding: .7rem .55rem .25rem;
+  color: #667085;
+  font-size: .65rem;
+  text-align: left;
+}
+.shopkeeper-main:has(.shopkeeper-master-library) > .shopkeeper-content {
+  grid-column: 2;
+  width: 100%;
+  max-width: none;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+}
+.shopkeeper-main:has(.shopkeeper-master-library) ~ .shopkeeper-bottom-nav { display: none; }
+@media (max-width: 760px) {
+  .shopkeeper-main:has(.shopkeeper-master-library) {
+    display: block;
+    padding-bottom: calc(6.6rem + env(safe-area-inset-bottom));
+  }
+  .shopkeeper-main:has(.shopkeeper-master-library) > .shopkeeper-intro { display: none; }
+  .shopkeeper-main:has(.shopkeeper-master-library) > .shopkeeper-tabs { display: none; }
+  .shopkeeper-main:has(.shopkeeper-master-library) ~ .shopkeeper-bottom-nav { display: grid; }
+}

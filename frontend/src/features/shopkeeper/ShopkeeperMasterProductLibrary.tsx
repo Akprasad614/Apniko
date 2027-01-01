@@ -49,7 +49,8 @@ function messageFor(error: unknown): string {
 }
 
 function reviewLabel(status?: MasterProduct['catalogueReviewStatus']): string {
-  return status === 'ACTIVE' || status == null ? 'Approved retail product' : 'Reference · review required'
+  if (status === 'HIDDEN') return 'Hidden by administrator'
+  return status === 'NEEDS_REVIEW' ? 'Reference · review required' : 'Approved retail product'
 }
 
 export function ShopkeeperMasterProductLibrary({
@@ -60,7 +61,8 @@ export function ShopkeeperMasterProductLibrary({
 }: ShopkeeperMasterProductLibraryProps) {
   const [categories, setCategories] = useState<CategoryOption[]>([])
   const [page, setPage] = useState(0)
-  const [pageSize, setPageSize] = useState(24)
+  const [pageSize, setPageSize] = useState(10)
+  const [viewMode, setViewMode] = useState<'list' | 'grid'>('list')
   const [category, setCategory] = useState('')
   const [subcategory, setSubcategory] = useState('')
   const [brand, setBrand] = useState('')
@@ -188,18 +190,14 @@ export function ShopkeeperMasterProductLibrary({
       <div className="master-library__intro">
         <div>
           <p className="operations-eyebrow">SHARED PRODUCT DIRECTORY</p>
-          <h2 id="shopkeeper-master-library-heading">Master product library</h2>
-          <p>Browse the same reference catalogue managed by Apniko Admin. Select a product only when your shop stocks it, then set your own selling price and quantity.</p>
+          <h2 id="shopkeeper-master-library-heading">Product Catalog</h2>
+          <p>Browse the same master catalogue used by Admin. Select what this shop stocks, then enter your own selling price and quantity.</p>
         </div>
-        <div className="master-library__total">
-          <strong>{(result?.totalElements ?? 0).toLocaleString('en-IN')}</strong>
-          <span>products available to add</span>
+        <div className="master-library__header-actions">
+          <span className="master-library__total"><strong>{(result?.totalElements ?? 0).toLocaleString('en-IN')}</strong><span>products available</span></span>
+          <button type="button" className="master-library-primary-action" disabled={!selectedProduct} onClick={() => document.getElementById('shopkeeper-master-selection')?.scrollIntoView({ behavior: 'smooth', block: 'center' })}>＋ Set price & stock</button>
+          <button type="button" className="master-library-utility-button" onClick={onBack}>Back to inventory</button>
         </div>
-      </div>
-
-      <div className="shopkeeper-master-library__actions">
-        <p>Shop-specific price, opening stock and availability remain separate from the master product record.</p>
-        <button type="button" className="operations-button operations-button--secondary" onClick={onBack}>Back to inventory</button>
       </div>
 
       {error && <div className="operations-alert operations-alert--error" role="alert">{error}</div>}
@@ -207,26 +205,7 @@ export function ShopkeeperMasterProductLibrary({
 
       <div className="master-library-layout">
         <aside className="master-library-filters" aria-label="Master catalogue filters">
-          <div className="master-library-filters__heading"><h3>Browse categories</h3><span>{categories.length}</span></div>
-          <div className="master-library-category-browser">
-            <button type="button" className={!category ? 'is-active' : ''} onClick={() => chooseCategory('')}>All categories</button>
-            {categories.map((item) => (
-              <div className="master-library-category-browser__group" key={item.id}>
-                <button type="button" className={category === item.name && !subcategory ? 'is-active' : ''} onClick={() => chooseCategory(item.name)}>
-                  <span>{item.name}</span><small>{item.subcategories?.length ?? 0}</small>
-                </button>
-                {category === item.name && item.subcategories?.length ? (
-                  <div className="master-library-category-browser__children">
-                    {item.subcategories.map((child) => (
-                      <button type="button" key={child.id} className={subcategory === child.name ? 'is-active' : ''} onClick={() => { setSubcategory(child.name); setPage(0) }}>
-                        {child.name}
-                      </button>
-                    ))}
-                  </div>
-                ) : null}
-              </div>
-            ))}
-          </div>
+          <div className="master-library-filters__heading"><h3>Filters</h3><span>☷</span></div>
           <form onSubmit={applyFilters}>
             <label>
               Product name or brand
@@ -257,16 +236,18 @@ export function ShopkeeperMasterProductLibrary({
 
         <div className="master-library-table-panel">
           <div className="master-library-toolbar">
-            <strong>Products ({(result?.totalElements ?? 0).toLocaleString('en-IN')})</strong>
-            <div>
+            <div className="master-library-toolbar__title"><strong>▦ &nbsp;Products ({(result?.totalElements ?? 0).toLocaleString('en-IN')})</strong><small>Available to add to {shopId ? 'this shop' : 'your shop'}</small></div>
+            <div className="master-library-toolbar__controls">
+              <div className="master-library-view-toggle" role="group" aria-label="Product layout">
+                <button type="button" aria-label="List view" aria-pressed={viewMode === 'list'} className={viewMode === 'list' ? 'is-active' : ''} onClick={() => setViewMode('list')}>☰</button>
+                <button type="button" aria-label="Grid view" aria-pressed={viewMode === 'grid'} className={viewMode === 'grid' ? 'is-active' : ''} onClick={() => setViewMode('grid')}>▦</button>
+              </div>
               <label>Rows
                 <select value={pageSize} onChange={(event) => { setPageSize(Number(event.target.value)); setPage(0) }}>
-                  <option value={12}>12</option>
-                  <option value={24}>24</option>
-                  <option value={48}>48</option>
+                  <option value={10}>10</option><option value={20}>20</option><option value={50}>50</option>
                 </select>
               </label>
-              <button type="button" className="operations-button operations-button--secondary" onClick={() => void loadProducts()} disabled={loading}>Refresh ↻</button>
+              <button type="button" className="master-library-utility-button" onClick={() => void loadProducts()} disabled={loading}>↻ Refresh</button>
             </div>
           </div>
 
@@ -274,7 +255,7 @@ export function ShopkeeperMasterProductLibrary({
             <div className="operations-state" role="status">Loading master product library…</div>
           ) : result?.content.length ? (
             <>
-              <div className="master-library-table-wrap">
+              <div className="master-library-table-wrap" data-view={viewMode}>
                 <table className="master-library-table">
                   <thead>
                     <tr><th>Product</th><th>Category</th><th>Source</th><th>Verification</th><th>Action</th></tr>
@@ -283,19 +264,20 @@ export function ShopkeeperMasterProductLibrary({
                     {result.content.map((product) => {
                       const selected = selectedProduct?.id === product.id
                       const referenceOnly = product.catalogueReviewStatus === 'NEEDS_REVIEW'
+                      const verificationClass = product.catalogueReviewStatus === 'HIDDEN' ? 'hidden' : referenceOnly ? 'needs_review' : 'active'
                       return (
                         <tr key={product.id}>
                           <td>
-                            <div className="master-library-product">
+                            <div className="master-library-product"><span className="master-library-product__mark" aria-hidden="true">▧</span><div>
                               <strong>{product.name}</strong>
                               <span>{product.brand || 'Brand not recorded'}</span>
                               <small>{product.packSize || 'Retail pack size not verified'}{product.barcode ? ' · GTIN ' + product.barcode : ''}</small>
-                            </div>
+                            </div></div>
                           </td>
                           <td>
                             <div className="master-library-category">
-                              <strong>{product.category || 'Unclassified'}</strong>
-                              <span>{product.subcategory || 'No subcategory'}</span>
+                              <span className="master-library-category__pill">{product.category || 'Unclassified'}</span>
+                              <small>{product.subcategory || 'No subcategory'}</small>
                             </div>
                           </td>
                           <td>
@@ -305,15 +287,21 @@ export function ShopkeeperMasterProductLibrary({
                             </div>
                           </td>
                           <td>
-                            <span className={'master-library-status master-library-status--' + (referenceOnly ? 'needs_review' : 'active')}>
+                            <span className={'master-library-status master-library-status--' + verificationClass}>
                               {reviewLabel(product.catalogueReviewStatus)}
                             </span>
                           </td>
                           <td>
                             <div className="master-library-actions">
-                              <button type="button" className="operations-button operations-button--secondary" aria-pressed={selected} onClick={() => { setSelectedProduct(product); setPrice(''); setStock(''); setError('') }}>
-                                {selected ? 'Selected' : 'Select product'}
-                              </button>
+                              <details className="master-library-row-menu">
+                                <summary aria-label={'Actions for ' + product.name}>⋮</summary>
+                                <div className="master-library-row-menu__content">
+                                  <button type="button" className="master-library-row-action" aria-pressed={selected} onClick={() => { setSelectedProduct(product); setPrice(''); setStock(''); setError('') }}>
+                                    {selected ? 'Selected' : 'Select product'}
+                                  </button>
+                                  <span className="master-library-row-menu__hint">Shop-specific price and stock are entered after selection.</span>
+                                </div>
+                              </details>
                             </div>
                           </td>
                         </tr>
@@ -341,7 +329,7 @@ export function ShopkeeperMasterProductLibrary({
       </div>
 
       {selectedProduct && (
-        <section className="shopkeeper-master-library__selection" aria-labelledby="shopkeeper-master-selection-heading">
+        <section id="shopkeeper-master-selection" className="shopkeeper-master-library__selection" aria-labelledby="shopkeeper-master-selection-heading">
           <div>
             <p className="operations-eyebrow">YOUR SHOP LISTING</p>
             <h3 id="shopkeeper-master-selection-heading">{selectedProduct.name}</h3>
