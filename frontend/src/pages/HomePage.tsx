@@ -84,8 +84,8 @@ export function HomePage() {
             </div>
             <div className="local-stores__aside">
               <p>Apniko is being built to help independent stores manage orders and reach the customers already around them.</p>
-              <Link className="button button--outline" to="/login">Shopkeeper sign in <span aria-hidden="true">↗</span></Link>
-              <span className="local-stores__fine">Shopkeeper accounts are created by an Apniko administrator.</span>
+              <Link className="button button--outline" to="/login">Staff sign in <span aria-hidden="true">↗</span></Link>
+              <span className="local-stores__fine">Shopkeeper and delivery accounts are created by an Apniko administrator. Administrators use the same sign-in page.</span>
             </div>
             <span className="local-stores__asterisk" aria-hidden="true">✳</span>
           </div>

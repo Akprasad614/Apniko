@@ -2,7 +2,6 @@ package com.localcart.repository;
 
 import com.localcart.entity.Product;
 import com.localcart.entity.ProductCatalogueReviewStatus;
-import com.localcart.entity.ProductImageReviewStatus;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -19,17 +18,19 @@ public interface ProductRepository extends JpaRepository<Product, Long> {
     @Query("""
             SELECT product
             FROM Product product
-            LEFT JOIN FETCH product.photo
             WHERE product.catalogueReviewStatus IS NULL
                OR product.catalogueReviewStatus = :visibleStatus
             """)
-    List<Product> findAllVisibleWithPhoto(
+    List<Product> findAllVisible(
             @Param("visibleStatus") ProductCatalogueReviewStatus visibleStatus
     );
     @Query("""
             SELECT product
             FROM Product product
             WHERE (:status IS NULL OR product.catalogueReviewStatus = :status)
+              AND (:category IS NULL OR LOWER(COALESCE(product.category, '')) = LOWER(:category))
+              AND (:subcategory IS NULL OR LOWER(COALESCE(product.subcategory, '')) = LOWER(:subcategory))
+              AND (:brand IS NULL OR LOWER(COALESCE(product.brand, '')) = LOWER(:brand))
               AND (:searchTerm IS NULL
                    OR LOWER(product.name) LIKE LOWER(CONCAT('%', :searchTerm, '%'))
                    OR LOWER(COALESCE(product.brand, '')) LIKE LOWER(CONCAT('%', :searchTerm, '%'))
@@ -40,15 +41,21 @@ public interface ProductRepository extends JpaRepository<Product, Long> {
     Page<Product> searchCatalogueReviewQueue(
             @Param("status") ProductCatalogueReviewStatus status,
             @Param("searchTerm") String searchTerm,
+            @Param("category") String category,
+            @Param("subcategory") String subcategory,
+            @Param("brand") String brand,
             Pageable pageable
     );
 
     @Query(value = """
             SELECT product
             FROM Product product
-            LEFT JOIN FETCH product.photo
             WHERE (product.catalogueReviewStatus IS NULL
-                   OR product.catalogueReviewStatus = :visibleStatus)
+                   OR product.catalogueReviewStatus = :visibleStatus
+                   OR product.catalogueReviewStatus = :reviewStatus)
+              AND (:category IS NULL OR LOWER(COALESCE(product.category, '')) = LOWER(:category))
+              AND (:subcategory IS NULL OR LOWER(COALESCE(product.subcategory, '')) = LOWER(:subcategory))
+              AND (:brand IS NULL OR LOWER(COALESCE(product.brand, '')) = LOWER(:brand))
               AND NOT EXISTS (
                   SELECT inventory.id
                   FROM ShopInventory inventory
@@ -67,7 +74,11 @@ public interface ProductRepository extends JpaRepository<Product, Long> {
             SELECT COUNT(product)
             FROM Product product
             WHERE (product.catalogueReviewStatus IS NULL
-                   OR product.catalogueReviewStatus = :visibleStatus)
+                   OR product.catalogueReviewStatus = :visibleStatus
+                   OR product.catalogueReviewStatus = :reviewStatus)
+              AND (:category IS NULL OR LOWER(COALESCE(product.category, '')) = LOWER(:category))
+              AND (:subcategory IS NULL OR LOWER(COALESCE(product.subcategory, '')) = LOWER(:subcategory))
+              AND (:brand IS NULL OR LOWER(COALESCE(product.brand, '')) = LOWER(:brand))
               AND NOT EXISTS (
                   SELECT inventory.id
                   FROM ShopInventory inventory
@@ -86,44 +97,11 @@ public interface ProductRepository extends JpaRepository<Product, Long> {
             @Param("shopId") Long shopId,
             @Param("searchTerm") String searchTerm,
             @Param("visibleStatus") ProductCatalogueReviewStatus visibleStatus,
+            @Param("reviewStatus") ProductCatalogueReviewStatus reviewStatus,
+            @Param("category") String category,
+            @Param("subcategory") String subcategory,
+            @Param("brand") String brand,
             Pageable pageable
-    );
-
-    @Query("""
-            SELECT product
-            FROM Product product
-            LEFT JOIN product.photo photo
-            WHERE product.barcode IS NOT NULL
-              AND TRIM(product.barcode) <> ''
-              AND (photo IS NULL OR photo.approvedImageUrl IS NULL)
-              AND (photo IS NULL OR photo.reviewStatus IS NULL
-                   OR photo.reviewStatus = :rejectedStatus)
-            """)
-    Page<Product> findProductsMissingApprovedPhoto(
-            @Param("rejectedStatus") ProductImageReviewStatus rejectedStatus,
-            Pageable pageable
-    );
-
-    @Query("""
-            SELECT COUNT(product)
-            FROM Product product
-            WHERE product.barcode IS NOT NULL
-              AND TRIM(product.barcode) <> ''
-            """)
-    long countProductsWithBarcode();
-
-    @Query("""
-            SELECT COUNT(product)
-            FROM Product product
-            LEFT JOIN product.photo photo
-            WHERE product.barcode IS NOT NULL
-              AND TRIM(product.barcode) <> ''
-              AND (photo IS NULL OR photo.approvedImageUrl IS NULL)
-              AND (photo IS NULL OR photo.reviewStatus IS NULL
-                   OR photo.reviewStatus = :rejectedStatus)
-            """)
-    long countProductsWithBarcodeMissingApprovedPhoto(
-            @Param("rejectedStatus") ProductImageReviewStatus rejectedStatus
     );
 
 }

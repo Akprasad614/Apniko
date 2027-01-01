@@ -1,10 +1,12 @@
 package com.localcart.service;
 
 import com.localcart.dto.CatalogueReviewUpdateRequest;
+import com.localcart.dto.CatalogueRetailIdentityRequest;
 import com.localcart.entity.Product;
 import com.localcart.entity.ProductCatalogueReviewStatus;
 import com.localcart.exception.BadRequestException;
 import com.localcart.repository.ProductRepository;
+import com.localcart.repository.ProductCatalogueSourceRecordRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.data.domain.PageImpl;
@@ -21,12 +23,14 @@ import static org.mockito.Mockito.*;
 class ProductCatalogueModerationServiceTest {
 
     private ProductRepository productRepository;
+    private ProductCatalogueSourceRecordRepository sourceRecordRepository;
     private ProductCatalogueModerationService service;
 
     @BeforeEach
     void setUp() {
         productRepository = mock(ProductRepository.class);
-        service = new ProductCatalogueModerationService(productRepository);
+        sourceRecordRepository = mock(ProductCatalogueSourceRecordRepository.class);
+        service = new ProductCatalogueModerationService(productRepository, sourceRecordRepository);
     }
 
     @Test
@@ -36,10 +40,10 @@ class ProductCatalogueModerationServiceTest {
         product.setCatalogueReviewStatus(ProductCatalogueReviewStatus.NEEDS_REVIEW);
         ReflectionTestUtils.setField(product, "id", 25L);
         when(productRepository.searchCatalogueReviewQueue(
-                eq(ProductCatalogueReviewStatus.NEEDS_REVIEW), isNull(), any()))
+                eq(ProductCatalogueReviewStatus.NEEDS_REVIEW), isNull(), isNull(), isNull(), isNull(), any()))
                 .thenReturn(new PageImpl<>(List.of(product), PageRequest.of(0, 50), 1));
 
-        var result = service.getReviewQueue(null, null, 0, 50);
+        var result = service.getReviewQueue(null, null, null, null, null, 0, 50);
 
         assertEquals(1, result.getTotalElements());
         assertEquals(25L, result.getContent().get(0).id());
@@ -54,29 +58,60 @@ class ProductCatalogueModerationServiceTest {
         product.setCatalogueReviewStatus(ProductCatalogueReviewStatus.NEEDS_REVIEW);
         ReflectionTestUtils.setField(product, "id", 26L);
         when(productRepository.searchCatalogueReviewQueue(
-                eq(ProductCatalogueReviewStatus.NEEDS_REVIEW), eq("poha"), any()))
+                eq(ProductCatalogueReviewStatus.NEEDS_REVIEW), eq("poha"), isNull(), isNull(), isNull(), any()))
                 .thenReturn(new PageImpl<>(List.of(product), PageRequest.of(0, 20), 1));
 
-        var result = service.getReviewQueue(" needs_review ", " poha ", 0, 20);
+        var result = service.getReviewQueue(" needs_review ", " poha ", null, null, null, 0, 20);
 
         assertEquals(1, result.getTotalElements());
         assertEquals("Poha", result.getContent().get(0).name());
         verify(productRepository).searchCatalogueReviewQueue(
-                eq(ProductCatalogueReviewStatus.NEEDS_REVIEW), eq("poha"), any());
+                eq(ProductCatalogueReviewStatus.NEEDS_REVIEW), eq("poha"), isNull(), isNull(), isNull(), any());
     }
 
     @Test
     void allStatusIncludesLegacyProductsAndRejectsLongSearchTerms() {
         when(productRepository.searchCatalogueReviewQueue(
-                isNull(), eq("rice"), any()))
+                isNull(), eq("rice"), isNull(), isNull(), isNull(), any()))
                 .thenReturn(new PageImpl<>(List.of(), PageRequest.of(0, 20), 0));
 
-        var result = service.getReviewQueue("ALL", "rice", 0, 20);
+        var result = service.getReviewQueue("ALL", "rice", null, null, null, 0, 20);
 
         assertTrue(result.isEmpty());
-        verify(productRepository).searchCatalogueReviewQueue(isNull(), eq("rice"), any());
+        verify(productRepository).searchCatalogueReviewQueue(isNull(), eq("rice"), isNull(), isNull(), isNull(), any());
         assertThrows(BadRequestException.class,
-                () -> service.getReviewQueue("ALL", "x".repeat(101), 0, 20));
+                () -> service.getReviewQueue("ALL", "x".repeat(101), null, null, null, 0, 20));
+    }
+
+    @Test
+    void reviewQueueAppliesCategorySubcategoryAndBrandTogether() {
+        Product product = new Product();
+        product.setName("Hide and Seek");
+        product.setBrand("PARLE");
+        product.setCategory("BISCUIT");
+        product.setSubcategory("COOKIES");
+        product.setCatalogueReviewStatus(ProductCatalogueReviewStatus.NEEDS_REVIEW);
+        ReflectionTestUtils.setField(product, "id", 27L);
+        when(productRepository.searchCatalogueReviewQueue(
+                eq(ProductCatalogueReviewStatus.NEEDS_REVIEW),
+                eq("hide"), eq("BISCUIT"), eq("COOKIES"), eq("PARLE"), any()))
+                .thenReturn(new PageImpl<>(List.of(product), PageRequest.of(0, 25), 1));
+
+        var result = service.getReviewQueue(
+                "needs_review", " hide ", " BISCUIT ", " COOKIES ", " PARLE ", 0, 25);
+
+        assertEquals(1, result.getTotalElements());
+        assertEquals("COOKIES", result.getContent().get(0).subcategory());
+        verify(productRepository).searchCatalogueReviewQueue(
+                eq(ProductCatalogueReviewStatus.NEEDS_REVIEW),
+                eq("hide"), eq("BISCUIT"), eq("COOKIES"), eq("PARLE"), any());
+    }
+
+    @Test
+    void rejectsOversizedSubcategoryFilter() {
+        assertThrows(BadRequestException.class, () -> service.getReviewQueue(
+                "ALL", null, null, "x".repeat(101), null, 0, 20));
+        verifyNoInteractions(productRepository);
     }
 
     @Test
@@ -99,6 +134,23 @@ class ProductCatalogueModerationServiceTest {
         assertEquals("admin@example.test", response.reviewedBy());
         assertNotNull(response.reviewedAt());
         verify(productRepository).save(product);
+    }
+
+    @Test
+    void mendeleyReferenceRowCannotBePublishedWithoutVerifiedRetailIdentity() {
+        Product product = new Product();
+        product.setName("Sample Chips");
+        product.setCatalogueSource("Mendeley Indian Packaged Foods Dataset (2026)");
+        product.setCatalogueReviewStatus(ProductCatalogueReviewStatus.NEEDS_REVIEW);
+        ReflectionTestUtils.setField(product, "id", 34L);
+        when(productRepository.findById(34L)).thenReturn(Optional.of(product));
+
+        assertThrows(BadRequestException.class, () -> service.updateReview(
+                34L,
+                new CatalogueReviewUpdateRequest(ProductCatalogueReviewStatus.ACTIVE, null),
+                "admin@example.test"));
+
+        verify(productRepository, never()).save(any(Product.class));
     }
 
     @Test
