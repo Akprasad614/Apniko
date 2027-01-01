@@ -264,6 +264,7 @@ export function ShopkeeperMasterProductLibrary({
                     {result.content.map((product) => {
                       const selected = selectedProduct?.id === product.id
                       const referenceOnly = product.catalogueReviewStatus === 'NEEDS_REVIEW'
+                      const verificationClass = product.catalogueReviewStatus === 'HIDDEN' ? 'hidden' : referenceOnly ? 'needs_review' : 'active'
                       return (
                         <tr key={product.id}>
                           <td>
@@ -286,7 +287,7 @@ export function ShopkeeperMasterProductLibrary({
                             </div>
                           </td>
                           <td>
-                            <span className={'master-library-status master-library-status--' + (referenceOnly ? 'needs_review' : 'active')}>
+                            <span className={'master-library-status master-library-status--' + verificationClass}>
                               {reviewLabel(product.catalogueReviewStatus)}
                             </span>
                           </td>
