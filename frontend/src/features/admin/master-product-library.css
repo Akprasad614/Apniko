@@ -421,18 +421,17 @@
 .master-library-actions { display: flex; align-items: center; justify-content: flex-end; gap: .35rem; min-width: 52px; }
 .master-library-row-menu { position: relative; }
 .master-library-row-menu__content {
-  position: absolute;
-  z-index: 9;
-  top: calc(100% + 5px);
-  right: 0;
+  position: static;
   display: grid;
   min-width: 185px;
+  max-width: min(320px, 65vw);
   gap: .35rem;
   border: 1px solid var(--catalogue-line);
   border-radius: 8px;
+  margin-top: .3rem;
   padding: .5rem;
   background: #fff;
-  box-shadow: 0 12px 28px rgb(16 24 40 / 14%);
+  box-shadow: 0 8px 18px rgb(16 24 40 / 9%);
 }
 .master-library-row-menu__content > details { width: 100%; }
 .master-library-row-menu__content > details > summary {
