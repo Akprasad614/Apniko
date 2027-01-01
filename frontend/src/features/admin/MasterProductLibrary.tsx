@@ -198,11 +198,13 @@ export function MasterProductLibrary({
 
   function submitSearch(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
+    setSelectedIds([])
     setPage(0)
     setSearch(searchDraft.trim())
   }
 
   function clearFilters() {
+    setSelectedIds([])
     setStatus('ALL')
     setCategory('')
     setSubcategory('')
@@ -683,9 +685,9 @@ export function MasterProductLibrary({
               <div className="master-library-pagination">
                 <span>Showing {result.number * result.size + 1}–{Math.min(result.number * result.size + result.content.length, result.totalElements)} of {result.totalElements} products</span>
                 <div>
-                  <button type="button" className="operations-button operations-button--secondary" disabled={result.number <= 0 || loading} onClick={() => setPage((value) => Math.max(0, value - 1))}>Previous</button>
+                  <button type="button" className="operations-button operations-button--secondary" disabled={result.number <= 0 || loading} onClick={() => { setSelectedIds([]); setPage((value) => Math.max(0, value - 1)) }}>Previous</button>
                   <strong>{result.number + 1} / {Math.max(result.totalPages, 1)}</strong>
-                  <button type="button" className="operations-button operations-button--secondary" disabled={result.last || loading} onClick={() => setPage((value) => value + 1)}>Next</button>
+                  <button type="button" className="operations-button operations-button--secondary" disabled={result.last || loading} onClick={() => { setSelectedIds([]); setPage((value) => value + 1) }}>Next</button>
                 </div>
               </div>
             </>
